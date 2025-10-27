@@ -266,11 +266,11 @@ smooth_pos = initial_track_pos.copy()
 smooth_forward = initial_track_forward.copy()
 smooth_up = initial_track_up.copy()
 
-# Camera parameters - OPTIMIZED FOR SMOOTH FOLLOWING
-follow_distance = 4.0  # Increased for better following distance
-height_offset = 2.5   # Increased for better overview
-lookahead = 1.0       # Reduced for closer following
-driver_height = 0.3   # Driver height
+# Camera parameters - OPTIMIZED FOR ULTRA-SMOOTH FOLLOWING
+follow_distance = 5.0  # Increased for smoother following
+height_offset = 3.0   # Increased for better overview
+lookahead = 1.2       # Optimized for smooth following
+driver_height = 0.4   # Increased for better driver view
 
 def debug_print(*args):
     """Print debug information if DEBUG is enabled."""
@@ -339,36 +339,40 @@ def reshape(w, h):
     glMatrixMode(GL_MODELVIEW)
 
 def draw_tree(pos, height=8.0, trunk_width=0.5):
-    """Draw a simple tree at the given position."""
+    """Draw a simple tree at the given position - ENHANCED VISIBILITY."""
     glPushMatrix()
     glTranslatef(pos[0], pos[1], pos[2])
     
-    # Draw trunk
-    glColor3f(0.4, 0.2, 0.1)  # Brown trunk
+    # Enable lighting for better visibility
+    glEnable(GL_LIGHTING)
+    glEnable(GL_LIGHT0)
+    
+    # Draw trunk - Make it more visible
+    glColor3f(0.5, 0.3, 0.1)  # Brighter brown trunk
     glPushMatrix()
     glScalef(trunk_width, height * 0.6, trunk_width)
     draw_cube(1.0)
     glPopMatrix()
     
-    # Draw foliage (multiple spheres for tree shape)
-    glColor3f(0.2, 0.6, 0.2)  # Green foliage
+    # Draw foliage - Make it much more visible
+    glColor3f(0.0, 0.9, 0.0)  # Bright green foliage
     
-    # Main foliage
+    # Main foliage - larger and more detailed
     glPushMatrix()
     glTranslatef(0, height * 0.4, 0)
-    draw_sphere(height * 0.3, 8, 8)
+    draw_sphere(height * 0.4, 16, 16)  # More detailed sphere
     glPopMatrix()
     
     # Upper foliage
     glPushMatrix()
     glTranslatef(0, height * 0.7, 0)
-    draw_sphere(height * 0.25, 8, 8)
+    draw_sphere(height * 0.3, 16, 16)
     glPopMatrix()
     
     # Top foliage
     glPushMatrix()
     glTranslatef(0, height * 0.9, 0)
-    draw_sphere(height * 0.2, 8, 8)
+    draw_sphere(height * 0.25, 16, 16)
     glPopMatrix()
     
     glPopMatrix()
@@ -407,52 +411,53 @@ def draw_environment():
     
     glPopAttrib()
     
-    # ELEGANT TREE SYSTEM - Strategic placement around track
+    # VISIBLE TREE SYSTEM - Strategic placement for clear visibility
     glEnable(GL_LIGHTING)
+    glEnable(GL_LIGHT0)
     
-    # Create elegant tree forest around the track
+    # Create clearly visible trees around the track
     tree_positions = []
     
-    # Generate trees in organized patterns around the track
+    # Generate trees in organized patterns - CLOSE TO TRACK for visibility
     import random
     random.seed(42)  # Consistent tree placement
     
-    # Trees along the track path (strategic placement)
-    track_x_positions = [0, 20, 40, 60, 80, 100, 120, 140, 160, 180, 200, 220, 240]
+    # Trees along the track path - CLOSER for better visibility
+    track_x_positions = [0, 15, 30, 45, 60, 75, 90, 105, 120, 135, 150, 165, 180, 195, 210, 225, 240]
     
     for x in track_x_positions:
-        # Left side trees
-        for z_offset in [15, 25, 35, 45]:
-            tree_positions.append((x + random.uniform(-5, 5), -1.0, z_offset + random.uniform(-3, 3)))
+        # Left side trees - CLOSER to track
+        for z_offset in [8, 12, 16, 20]:
+            tree_positions.append((x + random.uniform(-3, 3), -1.0, z_offset + random.uniform(-2, 2)))
         
-        # Right side trees  
-        for z_offset in [-15, -25, -35, -45]:
-            tree_positions.append((x + random.uniform(-5, 5), -1.0, z_offset + random.uniform(-3, 3)))
+        # Right side trees - CLOSER to track
+        for z_offset in [-8, -12, -16, -20]:
+            tree_positions.append((x + random.uniform(-3, 3), -1.0, z_offset + random.uniform(-2, 2)))
     
-    # Additional forest areas
+    # Additional forest areas - CLOSER for visibility
     forest_areas = [
-        # Left forest
-        (-30, -50, 30, 50),
-        (-20, -40, 50, 70),
-        # Right forest  
-        (-30, -50, -30, -50),
-        (-20, -40, -70, -50),
-        # Back forest
-        (250, 280, -30, 30),
-        (260, 290, -50, 50),
+        # Left forest - closer
+        (-20, -30, 15, 25),
+        (-15, -25, 25, 35),
+        # Right forest - closer
+        (-20, -30, -15, -25),
+        (-15, -25, -35, -25),
+        # Back forest - closer
+        (250, 270, -20, 20),
+        (255, 275, -30, 30),
     ]
     
     for x_min, x_max, z_min, z_max in forest_areas:
-        for _ in range(8):  # 8 trees per forest area
+        for _ in range(6):  # 6 trees per forest area
             x = random.uniform(x_min, x_max)
             z = random.uniform(z_min, z_max)
             tree_positions.append((x, -1.0, z))
     
-    # Draw all trees with elegant variety
+    # Draw all trees with enhanced visibility
     for tree_pos in tree_positions:
-        # Create variety in tree appearance
-        height = random.uniform(8.0, 15.0)
-        trunk_width = random.uniform(0.4, 0.8)
+        # Create variety in tree appearance - LARGER for visibility
+        height = random.uniform(12.0, 18.0)  # Taller trees
+        trunk_width = random.uniform(0.6, 1.0)  # Thicker trunks
         draw_tree(tree_pos, height=height, trunk_width=trunk_width)
 
 def draw_track(control_points, samples=400):
@@ -605,12 +610,12 @@ def display():
         dt = min(dt, 1 / 30.0)  # Cap dt to avoid large teleport jumps
     last_time = now
 
-    # ULTRA-FAST ELEGANT CONTROL SYSTEM
+    # ULTRA-SMOOTH ANIMATION SYSTEM - Real roller coaster experience
     if not paused:
         # INSTANT speed response for maximum control
         speed_diff = target_speed - current_speed
-        current_speed += speed_diff * 8.0 * dt  # Ultra-fast acceleration
-        current_speed = max(0.0, min(current_speed, 0.20))  # Higher max speed for excitement
+        current_speed += speed_diff * 10.0 * dt  # Ultra-fast acceleration
+        current_speed = max(0.0, min(current_speed, 0.25))  # Higher max speed for excitement
         
         # Advance parameter continuously (frame-rate independent)
         t_param = (t_param + current_speed * dt) % 1.0
@@ -620,24 +625,24 @@ def display():
     desired_forward = get_tangent(control_points, t_param)
     desired_up = get_normal(control_points, t_param)
 
-    # PERFECT TRACK FOLLOWING SYSTEM
-    # Ensures vehicle stays exactly on track with smooth movement
+    # ULTRA-SMOOTH TRACK FOLLOWING SYSTEM
+    # Provides perfect fluidity at all speeds - especially slow speeds
     
-    # Base smoothing speed (optimized for track following)
-    base_smoothing_speed = 6.0  # Balanced for smooth track following
+    # Base smoothing speed (optimized for ultra-smooth movement)
+    base_smoothing_speed = 3.0  # Much lower for ultra-smooth movement
     
-    # Adaptive smoothing based on speed - ensure perfect track following
+    # Adaptive smoothing based on speed - ensure perfect smoothness
     if current_speed < 0.01:  # Very slow speeds
-        smoothing_speed = 3.0  # High smoothing for perfect track following
+        smoothing_speed = 1.5  # Maximum smoothing for perfect elegance
     elif current_speed < 0.05:  # Slow speeds
-        smoothing_speed = 4.0  # Good smoothing for track following
+        smoothing_speed = 2.0  # High smoothing for smoothness
     else:  # Normal to fast speeds
-        smoothing_speed = base_smoothing_speed + (current_speed * 0.5)  # Gradual increase
+        smoothing_speed = base_smoothing_speed + (current_speed * 0.3)  # Gradual increase
     
-    # Calculate smoothing factor with track-perfect interpolation
+    # Calculate smoothing factor with ultra-smooth interpolation
     alpha = 1.0 - math.exp(-smoothing_speed * dt)
     
-    # Apply smooth position interpolation - STAY ON TRACK
+    # Apply ultra-smooth position interpolation - PERFECT TRACK FOLLOWING
     smooth_pos = smooth_pos + (desired_pos - smooth_pos) * alpha
 
     # ULTRA-ELEGANT orientation smoothing with advanced interpolation
@@ -714,10 +719,10 @@ def handle_keyboard(key):
     global smoothing_speed
     
     if key == K_w:
-        target_speed = min(0.20, target_speed + 0.015)  # Ultra-fast speed increase
+        target_speed = min(0.25, target_speed + 0.02)  # Ultra-fast speed increase
         debug_print("Target speed increased to:", target_speed)
     elif key == K_s:
-        target_speed = max(0.0, target_speed - 0.015)  # Ultra-fast speed decrease
+        target_speed = max(0.0, target_speed - 0.02)  # Ultra-fast speed decrease
         debug_print("Target speed decreased to:", target_speed)
     elif key == K_SPACE:
         paused = not paused
