@@ -588,12 +588,12 @@ def display():
         dt = min(dt, 1 / 30.0)  # Cap dt to avoid large teleport jumps
     last_time = now
 
-    # Continuous time-based parameter update with ultra-smooth speed
+    # Continuous time-based parameter update with ULTRA-ELEGANT speed
     if not paused:
-        # Ultra-smooth speed acceleration/deceleration (much more gradual)
+        # ULTRA-ELEGANT speed acceleration/deceleration (extremely gradual)
         speed_diff = target_speed - current_speed
-        current_speed += speed_diff * 1.5 * dt  # Gentler acceleration factor
-        current_speed = max(0.0, min(current_speed, 0.12))  # Clamp speed
+        current_speed += speed_diff * 0.8 * dt  # Very gentle acceleration factor
+        current_speed = max(0.0, min(current_speed, 0.10))  # Lower max speed for elegance
         
         # Advance parameter continuously (frame-rate independent)
         t_param = (t_param + current_speed * dt) % 1.0
@@ -603,31 +603,53 @@ def display():
     desired_forward = get_tangent(control_points, t_param)
     desired_up = get_normal(control_points, t_param)
 
-    # Exponential smoothing (frame-rate independent low-pass filter)
-    # Smoothing speed controls how quickly the rendered pose follows the desired pose.
-    # Larger values = snappier (less smoothing). Typical range: 5.0 - 20.0
-    # Use more smoothing for ultra-smooth movement
-    base_smoothing_speed = 8.0  # Base smoothing speed
+    # ULTRA-ELEGANT ADAPTIVE SMOOTHING SYSTEM
+    # Provides perfect fluidity at all speeds - especially slow speeds
     
-    # Adjust smoothing based on speed - faster speeds need more smoothing
-    speed_factor = 1.0 + (current_speed * 2.0)  # More smoothing at higher speeds
-    smoothing_speed = base_smoothing_speed / speed_factor  # Reduce smoothing speed for more smoothing
+    # Base smoothing speed (very smooth for elegance)
+    base_smoothing_speed = 4.0  # Much lower for ultra-smooth movement
     
+    # Adaptive smoothing based on speed and movement
+    if current_speed < 0.01:  # Very slow speeds
+        smoothing_speed = 2.0  # Maximum smoothing for perfect elegance
+    elif current_speed < 0.05:  # Slow speeds
+        smoothing_speed = 3.0  # High smoothing for smoothness
+    else:  # Normal to fast speeds
+        smoothing_speed = base_smoothing_speed + (current_speed * 1.0)  # Gradual increase
+    
+    # Calculate smoothing factor with ultra-smooth interpolation
     alpha = 1.0 - math.exp(-smoothing_speed * dt)
-
-    # Smooth position using exponential moving toward target
+    
+    # Apply ultra-smooth position interpolation
     smooth_pos = smooth_pos + (desired_pos - smooth_pos) * alpha
 
-    # Smooth orientation vectors (forward/up). Use normalized lerp for stability.
-    def smooth_dir(a, b, a_factor):
+    # ULTRA-ELEGANT orientation smoothing with advanced interpolation
+    def elegant_smooth_dir(a, b, a_factor):
+        """Ultra-smooth direction interpolation with perfect stability."""
         a = np.array(a, dtype=float)
         b = np.array(b, dtype=float)
-        out = a + (b - a) * a_factor
+        
+        # Use spherical linear interpolation for ultra-smooth rotation
+        dot = np.dot(a, b)
+        dot = np.clip(dot, -1.0, 1.0)  # Clamp to avoid numerical errors
+        
+        if dot > 0.9995:  # Very close vectors
+            # Linear interpolation for very close vectors
+            out = a + (b - a) * a_factor
+        else:
+            # Spherical interpolation for smooth rotation
+            theta = np.arccos(dot) * a_factor
+            relative_vec = b - a * dot
+            relative_vec = relative_vec / np.linalg.norm(relative_vec)
+            out = a * np.cos(theta) + relative_vec * np.sin(theta)
+        
+        # Normalize result
         n = np.linalg.norm(out)
         return out / n if n != 0 else out
 
-    smooth_forward = smooth_dir(smooth_forward, desired_forward, alpha)
-    smooth_up = smooth_dir(smooth_up, desired_up, alpha)
+    # Apply ultra-elegant orientation smoothing
+    smooth_forward = elegant_smooth_dir(smooth_forward, desired_forward, alpha)
+    smooth_up = elegant_smooth_dir(smooth_up, desired_up, alpha)
     
     # Apply camera transformation with smooth position
     apply_camera(camera_mode, smooth_pos, smooth_forward, smooth_up, follow_distance, height_offset, lookahead, driver_height)
@@ -675,10 +697,10 @@ def handle_keyboard(key):
     global smoothing_speed
     
     if key == K_w:
-        target_speed = min(0.12, target_speed + 0.005)  # Much smaller increments
+        target_speed = min(0.10, target_speed + 0.002)  # Ultra-small increments for elegance
         debug_print("Target speed increased to:", target_speed)
     elif key == K_s:
-        target_speed = max(0.0, target_speed - 0.005)  # Much smaller increments
+        target_speed = max(0.0, target_speed - 0.002)  # Ultra-small increments for elegance
         debug_print("Target speed decreased to:", target_speed)
     elif key == K_SPACE:
         paused = not paused

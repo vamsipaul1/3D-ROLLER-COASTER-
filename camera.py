@@ -34,23 +34,36 @@ def apply_camera(mode, pos, forward, up=None, follow_distance=2.0, height_offset
         up = np.array([0.0, 1.0, 0.0])
     up = normalize(up)
     
-    if mode == 0:  # Third-person follow camera
-        # Position camera behind and above the cart
+    if mode == 0:  # Third-person follow camera - ULTRA-ELEGANT FOLLOWING
+        # Position camera behind and above the cart with elegant positioning
         eye = pos - forward * follow_distance + up * height_offset
-        center = pos + forward * lookahead
-    else:  # First-person camera - REALISTIC DRIVER VIEW
-        # Position camera at realistic driver's eye level with slight forward offset
-        eye = pos + up * driver_height + forward * 0.1  # Slight forward offset for realism
         
-        # Look ahead with realistic anticipation (further ahead for better experience)
-        center = pos + forward * (lookahead * 2.0) + up * 0.1  # Look further ahead and slightly up
+        # Look ahead with elegant anticipation
+        center = pos + forward * (lookahead * 1.5) + up * 0.2  # Look further ahead and slightly up
         
-        # Add subtle head movement simulation for realism
+        # Add subtle camera smoothing for elegance
         import math
         import time
-        # Gentle head bob based on speed (subtle)
-        head_bob = math.sin(time.time() * 8.0) * 0.02  # Very subtle head movement
+        # Very gentle camera sway for elegance
+        sway = math.sin(time.time() * 3.0) * 0.003  # Ultra-subtle sway
+        eye = eye + np.cross(forward, up) * sway
+    else:  # First-person camera - ULTRA-ELEGANT DRIVER VIEW
+        # Position camera at realistic driver's eye level with slight forward offset
+        eye = pos + up * driver_height + forward * 0.15  # Slightly more forward offset
+        
+        # Look ahead with realistic anticipation (further ahead for better experience)
+        center = pos + forward * (lookahead * 2.5) + up * 0.15  # Look further ahead and slightly up
+        
+        # Add ultra-subtle head movement simulation for elegance
+        import math
+        import time
+        # Very gentle head bob based on speed (ultra-subtle for elegance)
+        head_bob = math.sin(time.time() * 6.0) * 0.01  # Even more subtle head movement
         eye = eye + up * head_bob
+        
+        # Add subtle camera sway for realism (very gentle)
+        sway = math.sin(time.time() * 4.0) * 0.005  # Very subtle sway
+        eye = eye + np.cross(forward, up) * sway
     
     # Apply the camera transformation
     gluLookAt(
