@@ -227,9 +227,9 @@ def draw_roller_coaster_vehicle(pos, forward, up=None, size=0.2):
 
 # Animation and control globals
 t_param = 0.0
-base_speed = 0.10  # Much higher speed for immediate visible movement
-current_speed = 0.10  # Much higher current speed for immediate visible movement
-target_speed = 0.10  # Much higher target speed for immediate visible movement
+base_speed = 0.05
+current_speed = 0.05
+target_speed = 0.05
 paused = False
 last_time = None
 camera_mode = 0  # 0 = third-person, 1 = first-person
@@ -266,11 +266,11 @@ smooth_pos = initial_track_pos.copy()
 smooth_forward = initial_track_forward.copy()
 smooth_up = initial_track_up.copy()
 
-# Camera parameters - OPTIMIZED FOR CINEMATIC FIRST-PERSON EXPERIENCE
-follow_distance = 8.0  # Increased for cinematic following
-height_offset = 5.0   # Increased for dramatic overview
-lookahead = 3.0       # Increased for cinematic anticipation
-driver_height = 0.6   # Increased for better driver view
+# Camera parameters
+follow_distance = 2.0
+height_offset = 1.0
+lookahead = 0.5
+driver_height = 0.2
 
 def debug_print(*args):
     """Print debug information if DEBUG is enabled."""
@@ -336,7 +336,7 @@ def reshape(w, h):
     glMatrixMode(GL_PROJECTION)
     glLoadIdentity()
     # Cinematic wide-angle view (75 degrees for dramatic effect)
-    gluPerspective(75.0, w / float(h if h != 0 else 1), 0.1, 1000.0)
+    gluPerspective(60.0, w / float(h if h != 0 else 1), 0.1, 500.0)
     glMatrixMode(GL_MODELVIEW)
 
 def draw_tree(pos, height=8.0, trunk_width=0.5):
@@ -387,145 +387,67 @@ def draw_tree(pos, height=8.0, trunk_width=0.5):
     glPopMatrix()
 
 def draw_environment():
-    """Draw cinematic environment with mountains, sunset lighting, and depth."""
-    # Setup cinematic lighting with sunset effects
-    glEnable(GL_LIGHTING)
-    glEnable(GL_LIGHT0)
-    
-    # Cinematic sunset lighting
-    light_pos = [0.0, 50.0, 0.0, 1.0]  # Sun position
-    light_diffuse = [1.0, 0.8, 0.6, 1.0]  # Warm sunset light
-    light_ambient = [0.4, 0.3, 0.5, 1.0]  # Purple-blue ambient
-    
-    glLightfv(GL_LIGHT0, GL_POSITION, light_pos)
-    glLightfv(GL_LIGHT0, GL_DIFFUSE, light_diffuse)
-    glLightfv(GL_LIGHT0, GL_AMBIENT, light_ambient)
-    
-    # Draw cinematic sky with sunset gradient
+    """Draw simple environment with basic sky and ground."""
+    # Draw simple sky background
     glPushAttrib(GL_ENABLE_BIT | GL_LIGHTING_BIT)
     glDisable(GL_LIGHTING)
+    glColor3f(0.5, 0.8, 1.0)  # Blue sky
     
-    # Sunset sky gradient
+    # Draw sky dome
     glBegin(GL_TRIANGLES)
     for i in range(0, 360, 10):
         angle1 = math.radians(i)
         angle2 = math.radians(i + 10)
-        x1 = 300.0 * math.cos(angle1)
-        z1 = 300.0 * math.sin(angle1)
-        x2 = 300.0 * math.cos(angle2)
-        z2 = 300.0 * math.sin(angle2)
+        x1 = 200.0 * math.cos(angle1)
+        z1 = 200.0 * math.sin(angle1)
+        x2 = 200.0 * math.cos(angle2)
+        z2 = 200.0 * math.sin(angle2)
         
-        # Sunset colors
-        glColor3f(1.0, 0.6, 0.3)  # Orange sunset
-        glVertex3f(x1, 40.0, z1)
-        glVertex3f(x2, 40.0, z2)
-        glColor3f(0.8, 0.4, 0.6)  # Purple-pink
-        glVertex3f(0.0, 80.0, 0.0)  # Sky center
+        glVertex3f(x1, 30.0, z1)
+        glVertex3f(x2, 30.0, z2)
+        glVertex3f(0.0, 50.0, 0.0)  # Sky center
     glEnd()
     
     glPopAttrib()
     
-    # Draw distant mountains for depth
+    # Draw simple ground plane
     glPushAttrib(GL_ENABLE_BIT | GL_LIGHTING_BIT)
     glDisable(GL_LIGHTING)
-    glColor3f(0.3, 0.4, 0.5)  # Mountain color
-    
-    # Multiple mountain ranges for depth
-    mountain_ranges = [
-        (200, 30, 0.4),  # Far mountains
-        (150, 20, 0.6),  # Mid mountains
-        (100, 15, 0.8),  # Near mountains
-    ]
-    
-    for distance, height, alpha in mountain_ranges:
-        glBegin(GL_TRIANGLES)
-        for i in range(0, 360, 20):
-            angle1 = math.radians(i)
-            angle2 = math.radians(i + 20)
-            x1 = distance * math.cos(angle1)
-            z1 = distance * math.sin(angle1)
-            x2 = distance * math.cos(angle2)
-            z2 = distance * math.sin(angle2)
-            
-            glVertex3f(x1, height, z1)
-            glVertex3f(x2, height, z2)
-            glVertex3f(0.0, height * 1.5, 0.0)
-        glEnd()
-    
-    glPopAttrib()
-    
-    # Draw realistic ground plane with texture-like appearance
-    glPushAttrib(GL_ENABLE_BIT | GL_LIGHTING_BIT)
-    glDisable(GL_LIGHTING)
-    glColor3f(0.2, 0.5, 0.2)  # Natural grass color
+    glColor3f(0.3, 0.5, 0.2)  # Green ground
     
     glBegin(GL_QUADS)
-    glVertex3f(-400.0, -1.0, -400.0)
-    glVertex3f(400.0, -1.0, -400.0)
-    glVertex3f(400.0, -1.0, 400.0)
-    glVertex3f(-400.0, -1.0, 400.0)
+    glVertex3f(-300.0, -1.0, -300.0)
+    glVertex3f(300.0, -1.0, -300.0)
+    glVertex3f(300.0, -1.0, 300.0)
+    glVertex3f(-300.0, -1.0, 300.0)
     glEnd()
     
     glPopAttrib()
     
-    # REALISTIC TREE SYSTEM - Optimized for forward-facing camera view
-    glEnable(GL_LIGHTING)
-    glEnable(GL_LIGHT0)
-    
-    # Create realistic forest around the track
-    tree_positions = []
-    
-    # Generate trees in organized patterns - OPTIMIZED FOR FORWARD VIEW
+    # Simple tree placement
     import random
     random.seed(42)  # Consistent tree placement
     
-    # Trees along the track path - CLOSER for better forward visibility
-    track_x_positions = [0, 12, 24, 36, 48, 60, 72, 84, 96, 108, 120, 132, 144, 156, 168, 180, 192, 204, 216, 228, 240]
-    
-    for x in track_x_positions:
-        # Left side trees - CLOSER for forward view
-        for z_offset in [6, 10, 14, 18]:
-            tree_positions.append((x + random.uniform(-2, 2), -1.0, z_offset + random.uniform(-1, 1)))
-        
-        # Right side trees - CLOSER for forward view
-        for z_offset in [-6, -10, -14, -18]:
-            tree_positions.append((x + random.uniform(-2, 2), -1.0, z_offset + random.uniform(-1, 1)))
-    
-    # Additional forest areas - CLOSER for forward visibility
-    forest_areas = [
-        # Left forest - closer
-        (-15, -25, 10, 20),
-        (-10, -20, 20, 30),
-        # Right forest - closer
-        (-15, -25, -10, -20),
-        (-10, -20, -30, -20),
-        # Back forest - closer
-        (250, 270, -15, 15),
-        (255, 275, -25, 25),
+    # Place a few simple trees around the track
+    tree_positions = [
+        (-10, 0, 10), (10, 0, -10), (50, 0, 15), (80, 0, -15),
+        (120, 0, 12), (150, 0, -12), (200, 0, 8), (230, 0, -8)
     ]
     
-    for x_min, x_max, z_min, z_max in forest_areas:
-        for _ in range(5):  # 5 trees per forest area
-            x = random.uniform(x_min, x_max)
-            z = random.uniform(z_min, z_max)
-            tree_positions.append((x, -1.0, z))
-    
-    # Draw all trees with realistic proportions
-    for tree_pos in tree_positions:
-        # Create variety in tree appearance - REALISTIC SIZES
-        height = random.uniform(10.0, 16.0)  # Realistic tree heights
-        trunk_width = random.uniform(0.5, 0.8)  # Realistic trunk widths
+    for pos in tree_positions:
+        tree_pos = np.array(pos)
+        height = random.uniform(6.0, 10.0)
+        trunk_width = random.uniform(0.3, 0.5)
         draw_tree(tree_pos, height=height, trunk_width=trunk_width)
 
-def draw_track(control_points, samples=400):
-    """Draw cinematic steel roller coaster track with reflections and effects."""
+def draw_track(control_points, samples=200):
+    """Draw the roller coaster track as double lines."""
     glPushAttrib(GL_ENABLE_BIT | GL_LIGHTING_BIT)
-    glEnable(GL_LIGHTING)
-    glEnable(GL_LIGHT0)
+    glDisable(GL_LIGHTING)
+    glLineWidth(3.0)
     
-    # Draw detailed steel rails with sunset reflections
-    glColor3f(0.8, 0.7, 0.6)  # Sunset-reflected steel rail color
-    glLineWidth(5.0)
+    # Draw steel rails
+    glColor3f(0.6, 0.6, 0.6)  # Steel rail color
     
     # Left rail
     glBegin(GL_LINE_STRIP)
@@ -538,7 +460,7 @@ def draw_track(control_points, samples=400):
         right = normalize(right)
         
         # Offset to the left
-        left_pos = p + right * 0.4
+        left_pos = p + right * 0.3
         glVertex3f(float(left_pos[0]), float(left_pos[1]), float(left_pos[2]))
     glEnd()
     
@@ -553,14 +475,14 @@ def draw_track(control_points, samples=400):
         right = normalize(right)
         
         # Offset to the right
-        right_pos = p - right * 0.4
+        right_pos = p - right * 0.3
         glVertex3f(float(right_pos[0]), float(right_pos[1]), float(right_pos[2]))
     glEnd()
     
-    # Draw detailed cross-ties with sunset lighting
-    glColor3f(0.5, 0.4, 0.3)  # Sunset-lit wooden tie color
-    glLineWidth(4.0)
-    for i in range(0, samples + 1, 6):  # More frequent ties for cinematic detail
+    # Draw cross-ties between rails
+    glLineWidth(2.0)
+    glColor3f(0.3, 0.3, 0.3)  # Dark gray ties
+    for i in range(0, samples + 1, 5):
         s = i / float(samples)
         p = get_point(control_points, s)
         forward = get_tangent(control_points, s)
@@ -568,35 +490,13 @@ def draw_track(control_points, samples=400):
         right = np.cross(forward, up)
         right = normalize(right)
         
-        glBegin(GL_LINES)
-        left_tie = p + right * 0.5
-        right_tie = p - right * 0.5
-        glVertex3f(float(left_tie[0]), float(left_tie[1]), float(left_tie[2]))
-        glVertex3f(float(right_tie[0]), float(right_tie[1]), float(right_tie[2]))
-        glEnd()
-    
-    # Draw cinematic track supports with shadows
-    glColor3f(0.6, 0.5, 0.4)  # Sunset-lit steel support color
-    glLineWidth(3.0)
-    
-    for i in range(0, samples + 1, 20):  # Every 20th sample
-        s = i / float(samples)
-        p = get_point(control_points, s)
+        # Draw cross-tie
+        left_pos = p + right * 0.3
+        right_pos = p - right * 0.3
         
         glBegin(GL_LINES)
-        glVertex3f(float(p[0]), float(p[1]), float(p[2]))
-        glVertex3f(float(p[0]), -1.0, float(p[2]))  # Down to ground
-        glEnd()
-        
-        # Draw support base with shadow effect
-        glBegin(GL_LINES)
-        glVertex3f(float(p[0]) - 0.8, -1.0, float(p[2]))
-        glVertex3f(float(p[0]) + 0.8, -1.0, float(p[2]))
-        glEnd()
-        
-        glBegin(GL_LINES)
-        glVertex3f(float(p[0]), -1.0, float(p[2]) - 0.8)
-        glVertex3f(float(p[0]), -1.0, float(p[2]) + 0.8)
+        glVertex3f(float(left_pos[0]), float(left_pos[1]), float(left_pos[2]))
+        glVertex3f(float(right_pos[0]), float(right_pos[1]), float(right_pos[2]))
         glEnd()
     
     glPopAttrib()
@@ -627,26 +527,16 @@ def draw_speed_indicator():
     glEnd()
     
     # Draw speed bar
-    speed_percent = min(current_speed / 0.40, 1.0)  # Normalize to max speed of 0.40
+    speed_percent = min(current_speed / 0.15, 1.0)  # Normalize to max speed
     bar_width = 200 * speed_percent
     
-    # Cinematic speed bar with sunset colors
-    glColor3f(1.0, 0.6 - speed_percent * 0.4, 0.2)  # Sunset orange to red
+    glColor3f(1.0 - speed_percent, speed_percent, 0.0)  # Red to green
     glBegin(GL_QUADS)
     glVertex2f(20, 20)
     glVertex2f(20 + bar_width, 20)
     glVertex2f(20 + bar_width, 40)
     glVertex2f(20, 40)
     glEnd()
-    
-    # Add speed indicator line
-    if bar_width > 0:
-        glColor3f(1.0, 1.0, 0.0)  # Yellow indicator
-        glLineWidth(2.0)
-        glBegin(GL_LINES)
-        glVertex2f(20 + bar_width, 15)
-        glVertex2f(20 + bar_width, 45)
-        glEnd()
     
     # Restore matrices
     glPopMatrix()
@@ -657,21 +547,11 @@ def draw_speed_indicator():
     glPopAttrib()
 
 def display():
-    """Main display function with cinematic motion blur and thrilling effects."""
+    """Main display function."""
     global t_param, last_time, interpolation_factor, target_t
     global current_pos, current_forward, current_up
     global smooth_pos, smooth_forward, smooth_up
     global current_speed, target_speed, smoothing_speed
-    
-    # CINEMATIC MOTION BLUR EFFECT for thrilling speed simulation
-    if current_speed > 0.05:  # Apply motion blur at higher speeds
-        glEnable(GL_BLEND)
-        glBlendFunc(GL_SRC_ALPHA, GL_ONE_MINUS_SRC_ALPHA)
-        # Dynamic blur intensity based on speed
-        blur_intensity = min(0.3, current_speed * 2.0)
-        glClearColor(0.5, 0.8, 1.0, 1.0 - blur_intensity)  # Speed-based transparency
-    else:
-        glClearColor(0.5, 0.8, 1.0, 1.0)  # Normal clear
     
     glClear(GL_COLOR_BUFFER_BIT | GL_DEPTH_BUFFER_BIT)
     glLoadIdentity()
@@ -686,14 +566,14 @@ def display():
         dt = min(dt, 1 / 30.0)  # Cap dt to avoid large teleport jumps
     last_time = now
 
-    # ULTRA-SILKY ANIMATION SYSTEM - Professional roller coaster experience
+    # Animation system
     if not paused:
-        # INSTANT speed response for maximum control
+        # Smooth speed changes
         speed_diff = target_speed - current_speed
-        current_speed += speed_diff * 20.0 * dt  # Ultra-fast acceleration
-        current_speed = max(0.0, min(current_speed, 0.40))  # Higher max speed for excitement
+        current_speed += speed_diff * 4.0 * dt  # Smooth acceleration
+        current_speed = max(0.0, min(current_speed, 0.15))  # Reasonable max speed
         
-        # Advance parameter continuously (frame-rate independent) - ULTRA-SILKY
+        # Advance parameter continuously (frame-rate independent)
         t_param = (t_param + current_speed * dt) % 1.0
 
     # Desired (target) pose at continuous t_param
@@ -701,57 +581,15 @@ def display():
     desired_forward = get_tangent(control_points, t_param)
     desired_up = get_normal(control_points, t_param)
 
-    # ULTRA-SILKY TRACK FOLLOWING SYSTEM
-    # Provides perfect fluidity at all speeds with silky smoothness
-    
-    # Base smoothing speed (optimized for ultra-silky movement)
-    base_smoothing_speed = 1.5  # Lower for ultra-silky movement
-    
-    # Adaptive smoothing based on speed - ensure perfect smoothness
-    if current_speed < 0.01:  # Very slow speeds
-        smoothing_speed = 0.8  # Maximum smoothing for perfect elegance
-    elif current_speed < 0.05:  # Slow speeds
-        smoothing_speed = 1.2  # High smoothing for smoothness
-    else:  # Normal to fast speeds
-        smoothing_speed = base_smoothing_speed + (current_speed * 0.1)  # Gradual increase
-    
-    # Calculate smoothing factor with ultra-silky interpolation
+    # Apply exponential smoothing for smooth movement
     alpha = 1.0 - math.exp(-smoothing_speed * dt)
     
-    # Apply ultra-silky position interpolation - PERFECT TRACK FOLLOWING
+    # Apply position smoothing
     smooth_pos = smooth_pos + (desired_pos - smooth_pos) * alpha
     
-    # Debug: Print animation status for troubleshooting
-    if int(time.time()) % 2 == 0:  # Print every 2 seconds
-        debug_print(f"Animation: t_param={t_param:.3f}, current_speed={current_speed:.3f}, target_speed={target_speed:.3f}")
-
-    # ULTRA-ELEGANT orientation smoothing with advanced interpolation
-    def elegant_smooth_dir(a, b, a_factor):
-        """Ultra-smooth direction interpolation with perfect stability."""
-        a = np.array(a, dtype=float)
-        b = np.array(b, dtype=float)
-        
-        # Use spherical linear interpolation for ultra-smooth rotation
-        dot = np.dot(a, b)
-        dot = np.clip(dot, -1.0, 1.0)  # Clamp to avoid numerical errors
-        
-        if dot > 0.9995:  # Very close vectors
-            # Linear interpolation for very close vectors
-            out = a + (b - a) * a_factor
-        else:
-            # Spherical interpolation for smooth rotation
-            theta = np.arccos(dot) * a_factor
-            relative_vec = b - a * dot
-            relative_vec = relative_vec / np.linalg.norm(relative_vec)
-            out = a * np.cos(theta) + relative_vec * np.sin(theta)
-        
-        # Normalize result
-        n = np.linalg.norm(out)
-        return out / n if n != 0 else out
-
-    # Apply ultra-elegant orientation smoothing
-    smooth_forward = elegant_smooth_dir(smooth_forward, desired_forward, alpha)
-    smooth_up = elegant_smooth_dir(smooth_up, desired_up, alpha)
+    # Apply orientation smoothing
+    smooth_forward = smooth_vector_lerp(smooth_forward, desired_forward, alpha)
+    smooth_up = smooth_vector_lerp(smooth_up, desired_up, alpha)
     
     # Apply camera transformation with smooth position
     apply_camera(camera_mode, smooth_pos, smooth_forward, smooth_up, follow_distance, height_offset, lookahead, driver_height)
@@ -763,8 +601,8 @@ def display():
     if show_track:
         draw_track(control_points)
     
-    # Draw roller coaster vehicle with DIRECT position (no smoothing for immediate movement)
-    draw_roller_coaster_vehicle(desired_pos, desired_forward, desired_up, size=0.25)
+    # Draw roller coaster vehicle
+    draw_roller_coaster_vehicle(smooth_pos, smooth_forward, smooth_up, size=0.25)
     
     # Draw speed indicator
     draw_speed_indicator()
@@ -777,13 +615,10 @@ def print_controls():
     print("ROLLER COASTER SIMULATION - INTERMEDIATE SUBMISSION 2")
     print("="*50)
     print("Controls:")
-    print("  W/S     - Increase/Decrease speed (ULTRA-FAST)")
+    print("  W/S     - Increase/Decrease speed")
     print("  SPACE   - Pause/Resume")
     print("  C       - Toggle camera (3rd person / 1st person)")
     print("  T       - Toggle track visibility")
-    print("  UP/DOWN - Adjust follow distance")
-    print("  LEFT/RIGHT - Adjust height offset")
-    print("  [/]     - Adjust smoothing speed")
     print("  ESC     - Quit")
     print("="*50)
     print("Runtime Status:")
@@ -800,10 +635,10 @@ def handle_keyboard(key):
     global smoothing_speed, follow_distance, height_offset
     
     if key == K_w:
-        target_speed = min(0.40, target_speed + 0.04)  # ULTRA-FAST speed increase
+        target_speed = min(0.15, target_speed + 0.01)  # Speed increase
         debug_print("Target speed increased to:", target_speed)
     elif key == K_s:
-        target_speed = max(0.0, target_speed - 0.04)  # ULTRA-FAST speed decrease
+        target_speed = max(0.0, target_speed - 0.01)  # Speed decrease
         debug_print("Target speed decreased to:", target_speed)
     elif key == K_SPACE:
         paused = not paused
@@ -814,30 +649,6 @@ def handle_keyboard(key):
     elif key == K_t:
         show_track = not show_track
         debug_print("Track visible:", show_track)
-    elif key == K_UP:
-        # Increase follow distance for cinematic view
-        follow_distance = min(10.0, follow_distance + 0.5)
-        debug_print("Follow distance:", follow_distance)
-    elif key == K_DOWN:
-        # Decrease follow distance for closer view
-        follow_distance = max(2.0, follow_distance - 0.5)
-        debug_print("Follow distance:", follow_distance)
-    elif key == K_LEFT:
-        # Decrease height offset
-        height_offset = max(1.0, height_offset - 0.3)
-        debug_print("Height offset:", height_offset)
-    elif key == K_RIGHT:
-        # Increase height offset
-        height_offset = min(8.0, height_offset + 0.3)
-        debug_print("Height offset:", height_offset)
-    elif key == K_LEFTBRACKET:
-        # Decrease smoothing (more lag / smoother)
-        smoothing_speed = max(0.5, smoothing_speed - 0.5)
-        debug_print("Smoothing speed:", smoothing_speed)
-    elif key == K_RIGHTBRACKET:
-        # Increase smoothing (snappier)
-        smoothing_speed = min(10.0, smoothing_speed + 0.5)
-        debug_print("Smoothing speed:", smoothing_speed)
     elif key == K_ESCAPE:
         return False  # Signal to quit
     
