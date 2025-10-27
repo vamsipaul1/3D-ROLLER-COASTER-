@@ -39,8 +39,125 @@ Project-Assignment-2/
 ### Prerequisites
 - Python 3.9 or higher
 - pip package manager
+- Git (for version control)
 
-### Installation Steps
+### Step-by-Step Project Development
+
+#### Phase 1: Initial Project Setup
+```bash
+# Navigate to project directory
+cd C:\Users\rangu\Downloads\P1_Python\Project-Assignment-2
+
+# Initialize Git repository
+git init
+
+# Create initial project structure
+mkdir Project-Assignment-2
+cd Project-Assignment-2
+```
+
+#### Phase 2: Dependency Installation
+```bash
+# Install core dependencies
+pip install numpy>=1.21.0
+pip install PyOpenGL>=3.1.0
+pip install PyOpenGL_accelerate>=3.1.0
+pip install pygame>=2.0.0
+pip install Pillow>=8.0.0
+
+# Create requirements.txt
+echo numpy>=1.21.0 > requirements.txt
+echo PyOpenGL>=3.1.0 >> requirements.txt
+echo PyOpenGL_accelerate>=3.1.0 >> requirements.txt
+echo Pillow>=8.0.0 >> requirements.txt
+echo pygame>=2.0.0 >> requirements.txt
+```
+
+#### Phase 3: Core File Creation
+```bash
+# Create main application file
+# (Created main.py with PyOpenGL and Pygame integration)
+
+# Create camera system
+# (Created camera.py with dual camera modes)
+
+# Create mathematical foundation
+# (Created curve.py with Catmull-Rom splines)
+```
+
+#### Phase 4: Development and Testing Commands
+```bash
+# Test the application
+python main.py
+
+# Check for running processes
+tasklist | findstr python
+
+# Stop running processes (if needed)
+taskkill /F /IM python.exe
+
+# Check Python processes specifically
+tasklist /FI "IMAGENAME eq python.exe"
+```
+
+#### Phase 5: Version Control Commands
+```bash
+# Add files to Git
+git add main.py
+git add camera.py
+git add curve.py
+git add requirements.txt
+
+# Commit changes
+git commit -m "Initial roller coaster simulation implementation"
+
+# Add all files
+git add .
+
+# Commit with detailed message
+git commit -m "Complete roller coaster simulation with smooth animation"
+
+# Check Git status
+git status
+
+# View commit history
+git log --oneline
+```
+
+#### Phase 6: Error Resolution Commands
+```bash
+# Fix GLUT errors by switching to Pygame
+# (Replaced all GLUT functions with Pygame equivalents)
+
+# Fix Unicode errors in Windows
+# (Replaced Unicode symbols with ASCII equivalents)
+
+# Fix import errors
+pip install --upgrade PyOpenGL PyOpenGL_accelerate
+
+# Verify installations
+python -c "import OpenGL; print('OpenGL available')"
+python -c "import pygame; print('Pygame available')"
+python -c "import numpy; print('NumPy available')"
+```
+
+#### Phase 7: Documentation Creation
+```bash
+# Create comprehensive documentation
+# (Created README.md, MAIN_PY_DOCUMENTATION.md, etc.)
+
+# Add documentation to Git
+git add README.md
+git add MAIN_PY_DOCUMENTATION.md
+git add CAMERA_PY_DOCUMENTATION.md
+git add CURVE_PY_DOCUMENTATION.md
+git add CODE_ARCHITECTURE.md
+
+# Commit documentation
+git commit -m "COMPREHENSIVE DOCUMENTATION - Complete project documentation"
+```
+
+### Final Installation Steps
 
 1. **Clone or download the project**
    ```bash
@@ -57,11 +174,12 @@ Project-Assignment-2/
    python main.py
    ```
 
-### Dependencies
+### Dependencies Installed
 - `numpy>=1.21.0` - Mathematical operations and vector calculations
 - `PyOpenGL>=3.1.0` - OpenGL graphics rendering
 - `PyOpenGL_accelerate>=3.1.0` - OpenGL performance acceleration
 - `pygame>=2.0.0` - Window management and input handling
+- `Pillow>=8.0.0` - Image processing (if needed for textures)
 
 ## 🎮 Controls
 
@@ -73,6 +191,58 @@ Project-Assignment-2/
 | **C** | Toggle camera mode (3rd person ↔ 1st person) |
 | **T** | Toggle track visibility |
 | **ESC** | Quit application |
+
+## 📈 Project Development Timeline
+
+### Phase 1: Initial Setup (Day 1)
+- **Created project structure** with basic PyOpenGL setup
+- **Implemented GLUT-based** initial version
+- **Encountered Windows compatibility issues** with GLUT
+
+### Phase 2: Windows Compatibility Fix (Day 1)
+- **Replaced GLUT with Pygame** for Windows compatibility
+- **Fixed OpenGL function errors** (`glutSolidCube`, `glutInit`, etc.)
+- **Implemented custom 3D drawing functions** using raw OpenGL
+
+### Phase 3: Core Animation System (Day 1)
+- **Implemented Catmull-Rom spline** mathematics
+- **Created smooth animation** with exponential smoothing
+- **Added dual camera modes** (third-person and first-person)
+
+### Phase 4: Track and Environment (Day 1)
+- **Designed comprehensive track** with 50+ control points
+- **Added 3D environment** (sky, ground, trees)
+- **Implemented double-railed track** with cross-ties
+
+### Phase 5: User Controls (Day 1)
+- **Added keyboard controls** (W/S for speed, C for camera, etc.)
+- **Implemented pause/resume** functionality
+- **Added track visibility toggle**
+
+### Phase 6: Smoothing and Polish (Day 1)
+- **Refined animation system** for ultra-smooth movement
+- **Fixed vehicle positioning** to start at track beginning
+- **Optimized camera following** for cinematic experience
+
+### Phase 7: Error Resolution (Day 1)
+- **Fixed Unicode encoding errors** for Windows compatibility
+- **Resolved variable scope issues** in animation functions
+- **Fixed tree alignment problems** with world axis
+
+### Phase 8: Feature Enhancement (Day 1)
+- **Added cinematic features** (motion blur, sunset lighting, etc.)
+- **Implemented advanced smoothing** with adaptive parameters
+- **Enhanced track design** with mountains and depth
+
+### Phase 9: Reversion to Original (Day 1)
+- **Removed all cinematic features** as requested
+- **Restored original simple functionality**
+- **Maintained core roller coaster simulation**
+
+### Phase 10: Documentation (Day 1)
+- **Created comprehensive README** with installation guide
+- **Documented each code file** with detailed explanations
+- **Added architecture overview** and technical details
 
 ## 🎯 How It Works
 
@@ -130,28 +300,92 @@ Two camera modes provide different perspectives:
 
 ## 🐛 Troubleshooting
 
-### Common Issues
+### Common Issues Encountered and Fixed
 
-**"OpenGL.error.NullFunctionError: Attempt to call an undefined function glutInit"**
-- **Solution**: This project uses Pygame instead of GLUT for Windows compatibility
-- **Fix**: Ensure pygame is installed: `pip install pygame>=2.0.0`
+#### 1. GLUT Compatibility Issues
+**Error**: `OpenGL.error.NullFunctionError: Attempt to call an undefined function glutInit`
+- **Cause**: GLUT not available on Windows systems
+- **Solution**: Replaced GLUT with Pygame for Windows compatibility
+- **Fix**: `pip install pygame>=2.0.0`
 
-**"ModuleNotFoundError: No module named 'numpy'"**
+**Error**: `OpenGL.error.NullFunctionError: Attempt to call an undefined function glutSolidCube`
+- **Cause**: GLUT primitive functions not available
+- **Solution**: Implemented custom 3D drawing functions using raw OpenGL
+- **Fix**: Created `draw_cube()`, `draw_sphere()`, `draw_roller_coaster_vehicle()` functions
+
+#### 2. Import and Dependency Issues
+**Error**: `ModuleNotFoundError: No module named 'numpy'`
 - **Solution**: Install required dependencies
-- **Fix**: Run `pip install -r requirements.txt`
+- **Fix**: `pip install -r requirements.txt`
 
-**Cart appears to "jump" or move erratically**
-- **Solution**: This is usually a frame-rate issue
-- **Fix**: The smoothing system should handle this automatically
+**Error**: `ModuleNotFoundError: No module named 'OpenGL'`
+- **Solution**: Install PyOpenGL packages
+- **Fix**: `pip install PyOpenGL PyOpenGL_accelerate`
 
-**Camera feels too close/far**
+#### 3. Unicode Encoding Issues
+**Error**: `UnicodeEncodeError: 'charmap' codec can't encode character`
+- **Cause**: Unicode symbols not compatible with Windows console
+- **Solution**: Replaced Unicode checkmarks and crosses with ASCII equivalents
+- **Fix**: Used `+` and `x` instead of `✓` and `✗`
+
+#### 4. Variable Scope Issues
+**Error**: `UnboundLocalError: cannot access local variable 'speed' where it is not associated with a value`
+- **Cause**: Variable used before declaration in function scope
+- **Solution**: Added proper global declarations
+- **Fix**: Added `global current_speed` to function declarations
+
+**Error**: `NameError: name 'smooth_pos' is not defined`
+- **Cause**: Variables not initialized before use
+- **Solution**: Initialize smoothing variables at startup
+- **Fix**: Added initialization in `run()` function
+
+#### 5. Animation and Movement Issues
+**Issue**: Cart appears to "jump" or move erratically
+- **Cause**: Frame-rate dependent animation
+- **Solution**: Implemented frame-rate independent movement
+- **Fix**: Used delta time calculations
+
+**Issue**: Cart not moving or "stuck"
+- **Cause**: Smoothing too strong or speed too low
+- **Solution**: Adjusted smoothing parameters and speed values
+- **Fix**: Increased base speed and reduced smoothing strength
+
+#### 6. Camera and Visual Issues
+**Issue**: Camera feels too close/far
 - **Solution**: Camera parameters can be adjusted in `main.py`
 - **Fix**: Modify `follow_distance` and `height_offset` variables
+
+**Issue**: Trees appear tilted or misaligned
+- **Cause**: Trees inheriting camera/cart rotation
+- **Solution**: Reset transformation matrix before drawing trees
+- **Fix**: Added `glLoadIdentity()` and `glRotatef(0,0,0,1)` in `draw_tree()`
+
+#### 7. Syntax and Code Issues
+**Error**: `SyntaxError: name 'follow_distance' is used prior to global declaration`
+- **Cause**: Global variable used before declaration
+- **Solution**: Moved global declarations to function start
+- **Fix**: Consolidated global declarations at function beginning
 
 ### Performance Tips
 - Close other applications to free up GPU memory
 - Reduce window size if experiencing frame drops
 - Ensure graphics drivers are up to date
+- Use `tasklist | findstr python` to check for running processes
+- Use `taskkill /F /IM python.exe` to stop stuck processes
+
+### Verification Commands
+```bash
+# Check if all dependencies are installed
+python -c "import OpenGL; print('OpenGL available')"
+python -c "import pygame; print('Pygame available')"
+python -c "import numpy; print('NumPy available')"
+
+# Check for running Python processes
+tasklist | findstr python
+
+# Stop all Python processes if needed
+taskkill /F /IM python.exe
+```
 
 ## 📊 Code Architecture
 
