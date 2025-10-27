@@ -751,7 +751,7 @@ def print_controls():
 def handle_keyboard(key):
     """Handle keyboard input with smooth speed changes."""
     global target_speed, paused, camera_mode, show_track
-    global smoothing_speed
+    global smoothing_speed, follow_distance, height_offset
     
     if key == K_w:
         target_speed = min(0.35, target_speed + 0.03)  # ULTRA-FAST speed increase
@@ -770,22 +770,18 @@ def handle_keyboard(key):
         debug_print("Track visible:", show_track)
     elif key == K_UP:
         # Increase follow distance for cinematic view
-        global follow_distance
         follow_distance = min(10.0, follow_distance + 0.5)
         debug_print("Follow distance:", follow_distance)
     elif key == K_DOWN:
         # Decrease follow distance for closer view
-        global follow_distance
         follow_distance = max(2.0, follow_distance - 0.5)
         debug_print("Follow distance:", follow_distance)
     elif key == K_LEFT:
         # Decrease height offset
-        global height_offset
         height_offset = max(1.0, height_offset - 0.3)
         debug_print("Height offset:", height_offset)
     elif key == K_RIGHT:
         # Increase height offset
-        global height_offset
         height_offset = min(8.0, height_offset + 0.3)
         debug_print("Height offset:", height_offset)
     elif key == K_LEFTBRACKET:
