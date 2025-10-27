@@ -593,12 +593,12 @@ def display():
         dt = min(dt, 1 / 30.0)  # Cap dt to avoid large teleport jumps
     last_time = now
 
-    # Continuous time-based parameter update with ULTRA-ELEGANT speed
+    # Continuous time-based parameter update with FAST RESPONSIVE speed
     if not paused:
-        # ULTRA-ELEGANT speed acceleration/deceleration (extremely gradual)
+        # FAST speed acceleration/deceleration for responsive controls
         speed_diff = target_speed - current_speed
-        current_speed += speed_diff * 0.8 * dt  # Very gentle acceleration factor
-        current_speed = max(0.0, min(current_speed, 0.10))  # Lower max speed for elegance
+        current_speed += speed_diff * 4.0 * dt  # Much faster acceleration factor
+        current_speed = max(0.0, min(current_speed, 0.15))  # Higher max speed
         
         # Advance parameter continuously (frame-rate independent)
         t_param = (t_param + current_speed * dt) % 1.0
@@ -702,10 +702,10 @@ def handle_keyboard(key):
     global smoothing_speed
     
     if key == K_w:
-        target_speed = min(0.10, target_speed + 0.002)  # Ultra-small increments for elegance
+        target_speed = min(0.15, target_speed + 0.01)  # Much faster speed increase
         debug_print("Target speed increased to:", target_speed)
     elif key == K_s:
-        target_speed = max(0.0, target_speed - 0.002)  # Ultra-small increments for elegance
+        target_speed = max(0.0, target_speed - 0.01)  # Much faster speed decrease
         debug_print("Target speed decreased to:", target_speed)
     elif key == K_SPACE:
         paused = not paused

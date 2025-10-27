@@ -7,62 +7,77 @@ Purpose: Catmull-Rom spline implementation for roller coaster track generation
 import numpy as np
 import math
 
-# Extended control points for a longer, more interesting roller coaster track
+# PERFECT ROLLER COASTER TRACK DESIGN
+# Features: Straight start -> Climb -> Drop -> Curves -> Hills -> Straight end
 DEFAULT_CONTROL_POINTS = [
-    # Starting section - gentle climb
-    (0.0, 0.0, 0.0),
-    (5.0, 2.0, 0.0),
-    (10.0, 5.0, 5.0),
-    (15.0, 8.0, 0.0),
+    # SECTION 1: STRAIGHT START (0-20m) - Gentle acceleration
+    (0.0, 0.0, 0.0),      # Start line
+    (5.0, 0.0, 0.0),      # Straight acceleration
+    (10.0, 0.0, 0.0),     # Continue straight
+    (15.0, 0.0, 0.0),     # Still straight
+    (20.0, 0.0, 0.0),     # End of straight section
     
-    # First drop and turn
-    (20.0, 12.0, -5.0),
-    (25.0, 6.0, -10.0),
-    (30.0, 2.0, -5.0),
-    (35.0, 8.0, 0.0),
+    # SECTION 2: FIRST CLIMB (20-40m) - Build anticipation
+    (25.0, 3.0, 0.0),     # Start climbing
+    (30.0, 8.0, 0.0),     # Steeper climb
+    (35.0, 15.0, 0.0),    # Peak of first hill
+    (40.0, 20.0, 0.0),    # Top of climb
     
-    # Second climb and loop
-    (40.0, 15.0, 8.0),
-    (45.0, 20.0, 0.0),
-    (50.0, 15.0, -8.0),
-    (55.0, 10.0, 0.0),
+    # SECTION 3: FIRST BIG DROP (40-60m) - Excitement!
+    (45.0, 18.0, 0.0),    # Start of drop
+    (50.0, 10.0, 0.0),    # Steep drop
+    (55.0, 2.0, 0.0),     # Bottom of drop
+    (60.0, 5.0, 0.0),     # Recovery
     
-    # Third section - hills and valleys
-    (60.0, 12.0, 12.0),
-    (65.0, 5.0, 15.0),
-    (70.0, 8.0, 8.0),
-    (75.0, 15.0, 0.0),
+    # SECTION 4: FIRST CURVE (60-80m) - Left turn
+    (65.0, 8.0, 5.0),     # Start curve left
+    (70.0, 12.0, 10.0),   # Sharp left turn
+    (75.0, 15.0, 8.0),    # Continue curve
+    (80.0, 18.0, 0.0),    # End curve
     
-    # Fourth section - sharp turns
-    (80.0, 18.0, -12.0),
-    (85.0, 12.0, -20.0),
-    (90.0, 6.0, -15.0),
-    (95.0, 10.0, -5.0),
+    # SECTION 5: SECOND CLIMB (80-100m) - Build up again
+    (85.0, 20.0, 0.0),    # Start second climb
+    (90.0, 25.0, 0.0),    # Higher climb
+    (95.0, 30.0, 0.0),    # Peak of second hill
+    (100.0, 28.0, 0.0),   # Top of second hill
     
-    # Fifth section - final climb
-    (100.0, 15.0, 5.0),
-    (105.0, 20.0, 10.0),
-    (110.0, 18.0, 15.0),
-    (115.0, 12.0, 10.0),
+    # SECTION 6: SECOND BIG DROP (100-120m) - Even bigger!
+    (105.0, 25.0, 0.0),   # Start second drop
+    (110.0, 15.0, 0.0),   # Steep second drop
+    (115.0, 5.0, 0.0),    # Bottom of second drop
+    (120.0, 8.0, 0.0),    # Recovery
     
-    # Sixth section - spiral descent
-    (120.0, 8.0, 5.0),
-    (125.0, 5.0, 0.0),
-    (130.0, 8.0, -5.0),
-    (135.0, 12.0, -10.0),
+    # SECTION 7: RIGHT CURVE (120-140m) - Right turn
+    (125.0, 10.0, -5.0),  # Start curve right
+    (130.0, 12.0, -10.0), # Sharp right turn
+    (135.0, 15.0, -8.0),  # Continue curve
+    (140.0, 18.0, 0.0),   # End curve
     
-    # Seventh section - final approach
-    (140.0, 15.0, -5.0),
-    (145.0, 10.0, 0.0),
-    (150.0, 5.0, 5.0),
-    (155.0, 2.0, 0.0),
+    # SECTION 8: ROLLER HILLS (140-160m) - Up and down
+    (145.0, 20.0, 0.0),   # Small hill up
+    (150.0, 15.0, 0.0),   # Small hill down
+    (155.0, 18.0, 0.0),   # Another small hill up
+    (160.0, 12.0, 0.0),   # Small hill down
     
-    # Ending section - return to start
-    (160.0, 0.0, 0.0),
-    (165.0, 0.0, 0.0),
-    (170.0, 0.0, 0.0),
-    (175.0, 0.0, 0.0),
-    (180.0, 0.0, 0.0)
+    # SECTION 9: FINAL CLIMB (160-180m) - Last big hill
+    (165.0, 15.0, 0.0),   # Start final climb
+    (170.0, 20.0, 0.0),   # Final climb
+    (175.0, 25.0, 0.0),   # Peak of final hill
+    (180.0, 22.0, 0.0),   # Top of final hill
+    
+    # SECTION 10: FINAL DROP (180-200m) - Last big drop
+    (185.0, 20.0, 0.0),   # Start final drop
+    (190.0, 10.0, 0.0),   # Final drop
+    (195.0, 2.0, 0.0),    # Bottom of final drop
+    (200.0, 5.0, 0.0),    # Recovery
+    
+    # SECTION 11: STRAIGHT END (200-220m) - Smooth finish
+    (205.0, 3.0, 0.0),    # Start straightening
+    (210.0, 1.0, 0.0),    # Almost flat
+    (215.0, 0.0, 0.0),    # Flat finish
+    (220.0, 0.0, 0.0),    # End line
+    (225.0, 0.0, 0.0),    # Final point
+    (230.0, 0.0, 0.0)     # End
 ]
 
 def catmull_rom(p0, p1, p2, p3, t):
