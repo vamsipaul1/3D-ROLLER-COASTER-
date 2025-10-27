@@ -243,6 +243,24 @@ vehicle_up = np.array([0.0, 1.0, 0.0])
 velocity = np.array([0.0, 0.0, 0.0])
 acceleration = 0.0
 
+# Smooth animation variables
+smooth_pos = np.array([0.0, 0.0, 0.0])
+smooth_forward = np.array([1.0, 0.0, 0.0])
+smooth_up = np.array([0.0, 1.0, 0.0])
+interpolation_factor = 0.0
+target_t = 0.0
+current_pos = np.array([0.0, 0.0, 0.0])
+current_forward = np.array([1.0, 0.0, 0.0])
+current_up = np.array([0.0, 1.0, 0.0])
+
+# Exponential smoothing speed (larger = snappier, smaller = smoother)
+# Tweak this to taste (default 12.0)
+smoothing_speed = 12.0
+# Initialize smoothing pose (start at vehicle pose)
+smooth_pos = np.array(vehicle_pos, dtype=float)
+smooth_forward = np.array(vehicle_forward, dtype=float)
+smooth_up = np.array(vehicle_up, dtype=float)
+
 # Camera parameters
 follow_distance = 3.0
 height_offset = 2.0
@@ -531,7 +549,7 @@ def draw_speed_indicator():
     glEnd()
     
     # Draw speed bar
-    speed_percent = min(speed / 0.15, 1.0)  # Normalize to max speed of 0.15
+    speed_percent = min(current_speed / 0.15, 1.0)  # Normalize to max speed of 0.15
     bar_width = 200 * speed_percent
     
     glColor3f(1.0 - speed_percent, speed_percent, 0.0)  # Red to green
@@ -555,6 +573,7 @@ def display():
     global t_param, last_time, interpolation_factor, target_t
     global current_pos, current_forward, current_up
     global smooth_pos, smooth_forward, smooth_up
+    global current_speed, target_speed, smoothing_speed
     
     glClear(GL_COLOR_BUFFER_BIT | GL_DEPTH_BUFFER_BIT)
     glLoadIdentity()
@@ -572,12 +591,12 @@ def display():
     # Continuous time-based parameter update with smooth speed
     if not paused:
         # Smooth speed acceleration/deceleration
-        speed_diff = target_speed - speed
-        speed += speed_diff * 3.0 * dt  # Smooth acceleration factor
-        speed = max(0.0, min(speed, 0.15))  # Clamp speed
+        speed_diff = target_speed - current_speed
+        current_speed += speed_diff * 3.0 * dt  # Smooth acceleration factor
+        current_speed = max(0.0, min(current_speed, 0.15))  # Clamp speed
         
         # Advance parameter continuously (frame-rate independent)
-        t_param = (t_param + speed * dt) % 1.0
+        t_param = (t_param + current_speed * dt) % 1.0
 
     # Desired (target) pose at continuous t_param
     desired_pos = np.array(get_point(control_points, t_param), dtype=float)
@@ -647,6 +666,7 @@ def print_controls():
 def handle_keyboard(key):
     """Handle keyboard input with smooth speed changes."""
     global target_speed, paused, camera_mode, show_track
+    global smoothing_speed
     
     if key == K_w:
         target_speed = min(0.15, target_speed + 0.01)
@@ -663,6 +683,14 @@ def handle_keyboard(key):
     elif key == K_t:
         show_track = not show_track
         debug_print("Track visible:", show_track)
+    elif key == K_LEFTBRACKET:
+        # Decrease smoothing (more lag / smoother)
+        smoothing_speed = max(1.0, smoothing_speed - 1.0)
+        debug_print("Smoothing speed:", smoothing_speed)
+    elif key == K_RIGHTBRACKET:
+        # Increase smoothing (snappier)
+        smoothing_speed = min(50.0, smoothing_speed + 1.0)
+        debug_print("Smoothing speed:", smoothing_speed)
     elif key == K_ESCAPE:
         return False  # Signal to quit
     
