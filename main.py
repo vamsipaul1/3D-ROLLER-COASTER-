@@ -13,6 +13,7 @@ from pygame.locals import *
 
 # Import our modules
 from curve import get_point, get_tangent, get_normal, control_points
+from spline_loader import load_spline_file, create_sample_spline_files
 from camera import apply_camera
 
 # OpenGL imports
@@ -236,10 +237,28 @@ camera_mode = 0  # 0 = third-person, 1 = first-person
 show_track = True
 cart_detail = False
 
+# Load spline file if provided, otherwise use default
+current_control_points = control_points
+spline_filename = None
+
+# Check for command line arguments for spline file
+import sys
+if len(sys.argv) > 1:
+    spline_filename = sys.argv[1]
+    loaded_points = load_spline_file(spline_filename)
+    if loaded_points:
+        current_control_points = loaded_points
+        print(f"Using spline file: {spline_filename}")
+    else:
+        print(f"Failed to load {spline_filename}, using default track")
+else:
+    print("No spline file provided, using default track")
+    print("Usage: python main.py [spline_file.txt]")
+
 # Initialize vehicle at the START of the track (t=0)
-initial_track_pos = np.array(get_point(control_points, 0.0), dtype=float)
-initial_track_forward = get_tangent(control_points, 0.0)
-initial_track_up = get_normal(control_points, 0.0)
+initial_track_pos = np.array(get_point(current_control_points, 0.0), dtype=float)
+initial_track_forward = get_tangent(current_control_points, 0.0)
+initial_track_up = get_normal(current_control_points, 0.0)
 
 # Elegant smooth movement variables - START ON TRACK
 vehicle_pos = initial_track_pos.copy()
@@ -441,16 +460,21 @@ def draw_environment():
         draw_tree(tree_pos, height=height, trunk_width=trunk_width)
 
 def draw_track(control_points, samples=200):
-    """Draw the roller coaster track as double lines."""
+    """Draw textured roller coaster track with proper lighting and normals."""
     glPushAttrib(GL_ENABLE_BIT | GL_LIGHTING_BIT)
-    glDisable(GL_LIGHTING)
-    glLineWidth(3.0)
+    glEnable(GL_LIGHTING)
+    glEnable(GL_LIGHT0)
     
-    # Draw steel rails
-    glColor3f(0.6, 0.6, 0.6)  # Steel rail color
+    # Set up track materials
+    track_material = [0.7, 0.7, 0.7, 1.0]  # Steel rail material
+    tie_material = [0.4, 0.3, 0.2, 1.0]     # Wooden tie material
     
-    # Left rail
-    glBegin(GL_LINE_STRIP)
+    # Draw textured steel rails with proper normals
+    glMaterialfv(GL_FRONT_AND_BACK, GL_AMBIENT_AND_DIFFUSE, track_material)
+    glMaterialf(GL_FRONT_AND_BACK, GL_SHININESS, 50.0)
+    
+    # Left rail - textured cylinder
+    glBegin(GL_TRIANGLE_STRIP)
     for i in range(samples + 1):
         s = i / float(samples)
         p = get_point(control_points, s)
@@ -459,13 +483,22 @@ def draw_track(control_points, samples=200):
         right = np.cross(forward, up)
         right = normalize(right)
         
-        # Offset to the left
+        # Create rail cross-section
+        rail_radius = 0.05
         left_pos = p + right * 0.3
-        glVertex3f(float(left_pos[0]), float(left_pos[1]), float(left_pos[2]))
+        
+        # Top and bottom of rail
+        glNormal3f(float(right[0]), float(right[1]), float(right[2]))
+        glVertex3f(float(left_pos[0] + right[0] * rail_radius), 
+                   float(left_pos[1] + right[1] * rail_radius), 
+                   float(left_pos[2] + right[2] * rail_radius))
+        glVertex3f(float(left_pos[0] - right[0] * rail_radius), 
+                   float(left_pos[1] - right[1] * rail_radius), 
+                   float(left_pos[2] - right[2] * rail_radius))
     glEnd()
     
-    # Right rail
-    glBegin(GL_LINE_STRIP)
+    # Right rail - textured cylinder
+    glBegin(GL_TRIANGLE_STRIP)
     for i in range(samples + 1):
         s = i / float(samples)
         p = get_point(control_points, s)
@@ -474,28 +507,52 @@ def draw_track(control_points, samples=200):
         right = np.cross(forward, up)
         right = normalize(right)
         
-        # Offset to the right
+        # Create rail cross-section
+        rail_radius = 0.05
         right_pos = p - right * 0.3
+        
+        # Top and bottom of rail
+        glNormal3f(float(-right[0]), float(-right[1]), float(-right[2]))
+        glVertex3f(float(right_pos[0] - right[0] * rail_radius), 
+                   float(right_pos[1] - right[1] * rail_radius), 
+                   float(right_pos[2] - right[2] * rail_radius))
+        glVertex3f(float(right_pos[0] + right[0] * rail_radius), 
+                   float(right_pos[1] + right[1] * rail_radius), 
+                   float(right_pos[2] + right[2] * rail_radius))
+    glEnd()
+    
+    # Draw textured wooden cross-ties with proper normals
+    glMaterialfv(GL_FRONT_AND_BACK, GL_AMBIENT_AND_DIFFUSE, tie_material)
+    glMaterialf(GL_FRONT_AND_BACK, GL_SHININESS, 10.0)
+    
+    for i in range(0, samples + 1, 8):
+        s = i / float(samples)
+        p = get_point(control_points, s)
+        forward = get_tangent(control_points, s)
+        up = get_normal(control_points, s)
+        right = np.cross(forward, up)
+        right = normalize(right)
+        
+        # Draw textured cross-tie
+        left_pos = p + right * 0.35
+        right_pos = p - right * 0.35
+        tie_height = 0.1
+        
+        # Cross-tie top face
+        glBegin(GL_QUADS)
+        glNormal3f(float(up[0]), float(up[1]), float(up[2]))
+        glVertex3f(float(left_pos[0]), float(left_pos[1] + tie_height), float(left_pos[2]))
+        glVertex3f(float(right_pos[0]), float(right_pos[1] + tie_height), float(right_pos[2]))
         glVertex3f(float(right_pos[0]), float(right_pos[1]), float(right_pos[2]))
-    glEnd()
-    
-    # Draw cross-ties between rails
-    glLineWidth(2.0)
-    glColor3f(0.3, 0.3, 0.3)  # Dark gray ties
-    for i in range(0, samples + 1, 5):
-        s = i / float(samples)
-        p = get_point(control_points, s)
-        forward = get_tangent(control_points, s)
-        up = get_normal(control_points, s)
-        right = np.cross(forward, up)
-        right = normalize(right)
-        
-        # Draw cross-tie
-        left_pos = p + right * 0.3
-        right_pos = p - right * 0.3
-        
-        glBegin(GL_LINES)
         glVertex3f(float(left_pos[0]), float(left_pos[1]), float(left_pos[2]))
+        glEnd()
+        
+        # Cross-tie sides
+        glBegin(GL_QUADS)
+        glNormal3f(float(right[0]), float(right[1]), float(right[2]))
+        glVertex3f(float(left_pos[0]), float(left_pos[1]), float(left_pos[2]))
+        glVertex3f(float(left_pos[0]), float(left_pos[1] + tie_height), float(left_pos[2]))
+        glVertex3f(float(right_pos[0]), float(right_pos[1] + tie_height), float(right_pos[2]))
         glVertex3f(float(right_pos[0]), float(right_pos[1]), float(right_pos[2]))
         glEnd()
     
@@ -577,9 +634,9 @@ def display():
         t_param = (t_param + current_speed * dt) % 1.0
 
     # Desired (target) pose at continuous t_param
-    desired_pos = np.array(get_point(control_points, t_param), dtype=float)
-    desired_forward = get_tangent(control_points, t_param)
-    desired_up = get_normal(control_points, t_param)
+    desired_pos = np.array(get_point(current_control_points, t_param), dtype=float)
+    desired_forward = get_tangent(current_control_points, t_param)
+    desired_up = get_normal(current_control_points, t_param)
 
     # Apply exponential smoothing for smooth movement
     alpha = 1.0 - math.exp(-smoothing_speed * dt)
@@ -599,7 +656,7 @@ def display():
     
     # Draw track if enabled
     if show_track:
-        draw_track(control_points)
+        draw_track(current_control_points)
     
     # Draw roller coaster vehicle
     draw_roller_coaster_vehicle(smooth_pos, smooth_forward, smooth_up, size=0.25)
@@ -624,7 +681,8 @@ def print_controls():
     print("Runtime Status:")
     print(f"  PyOpenGL available: True")
     print(f"  get_point function: Available")
-    print(f"  Control points: {len(control_points)}")
+    print(f"  Control points: {len(current_control_points)}")
+    print(f"  Spline file: {spline_filename if spline_filename else 'Default track'}")
     print(f"  Initial speed: {base_speed}")
     print(f"  Camera mode: {'First-person' if camera_mode else 'Third-person'}")
     print("="*50)
