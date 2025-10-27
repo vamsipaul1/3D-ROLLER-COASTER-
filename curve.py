@@ -7,21 +7,62 @@ Purpose: Catmull-Rom spline implementation for roller coaster track generation
 import numpy as np
 import math
 
-# Default control points for the roller coaster track
+# Extended control points for a longer, more interesting roller coaster track
 DEFAULT_CONTROL_POINTS = [
+    # Starting section - gentle climb
     (0.0, 0.0, 0.0),
     (5.0, 2.0, 0.0),
     (10.0, 5.0, 5.0),
-    (15.0, 3.0, 0.0),
-    (20.0, 8.0, -5.0),
-    (25.0, 2.0, 0.0),
-    (30.0, 6.0, 8.0),
-    (35.0, 1.0, 0.0),
-    (40.0, 4.0, -3.0),
-    (45.0, 0.0, 0.0),
-    (50.0, 3.0, 5.0),
-    (55.0, 0.0, 0.0),
-    (60.0, 0.0, 0.0)
+    (15.0, 8.0, 0.0),
+    
+    # First drop and turn
+    (20.0, 12.0, -5.0),
+    (25.0, 6.0, -10.0),
+    (30.0, 2.0, -5.0),
+    (35.0, 8.0, 0.0),
+    
+    # Second climb and loop
+    (40.0, 15.0, 8.0),
+    (45.0, 20.0, 0.0),
+    (50.0, 15.0, -8.0),
+    (55.0, 10.0, 0.0),
+    
+    # Third section - hills and valleys
+    (60.0, 12.0, 12.0),
+    (65.0, 5.0, 15.0),
+    (70.0, 8.0, 8.0),
+    (75.0, 15.0, 0.0),
+    
+    # Fourth section - sharp turns
+    (80.0, 18.0, -12.0),
+    (85.0, 12.0, -20.0),
+    (90.0, 6.0, -15.0),
+    (95.0, 10.0, -5.0),
+    
+    # Fifth section - final climb
+    (100.0, 15.0, 5.0),
+    (105.0, 20.0, 10.0),
+    (110.0, 18.0, 15.0),
+    (115.0, 12.0, 10.0),
+    
+    # Sixth section - spiral descent
+    (120.0, 8.0, 5.0),
+    (125.0, 5.0, 0.0),
+    (130.0, 8.0, -5.0),
+    (135.0, 12.0, -10.0),
+    
+    # Seventh section - final approach
+    (140.0, 15.0, -5.0),
+    (145.0, 10.0, 0.0),
+    (150.0, 5.0, 5.0),
+    (155.0, 2.0, 0.0),
+    
+    # Ending section - return to start
+    (160.0, 0.0, 0.0),
+    (165.0, 0.0, 0.0),
+    (170.0, 0.0, 0.0),
+    (175.0, 0.0, 0.0),
+    (180.0, 0.0, 0.0)
 ]
 
 def catmull_rom(p0, p1, p2, p3, t):

@@ -235,9 +235,9 @@ show_track = True
 cart_detail = False
 
 # Camera parameters
-follow_distance = 2.0
-height_offset = 1.0
-lookahead = 0.5
+follow_distance = 3.0
+height_offset = 2.0
+lookahead = 1.0
 driver_height = 0.2
 
 def debug_print(*args):
@@ -279,21 +279,56 @@ def reshape(w, h):
     glViewport(0, 0, w, h)
     glMatrixMode(GL_PROJECTION)
     glLoadIdentity()
-    gluPerspective(60.0, w / float(h if h != 0 else 1), 0.1, 500.0)
+    gluPerspective(60.0, w / float(h if h != 0 else 1), 0.1, 1000.0)
     glMatrixMode(GL_MODELVIEW)
 
+def draw_tree(pos, height=8.0, trunk_width=0.5):
+    """Draw a simple tree at the given position."""
+    glPushMatrix()
+    glTranslatef(pos[0], pos[1], pos[2])
+    
+    # Draw trunk
+    glColor3f(0.4, 0.2, 0.1)  # Brown trunk
+    glPushMatrix()
+    glScalef(trunk_width, height * 0.6, trunk_width)
+    draw_cube(1.0)
+    glPopMatrix()
+    
+    # Draw foliage (multiple spheres for tree shape)
+    glColor3f(0.2, 0.6, 0.2)  # Green foliage
+    
+    # Main foliage
+    glPushMatrix()
+    glTranslatef(0, height * 0.4, 0)
+    draw_sphere(height * 0.3, 8, 8)
+    glPopMatrix()
+    
+    # Upper foliage
+    glPushMatrix()
+    glTranslatef(0, height * 0.7, 0)
+    draw_sphere(height * 0.25, 8, 8)
+    glPopMatrix()
+    
+    # Top foliage
+    glPushMatrix()
+    glTranslatef(0, height * 0.9, 0)
+    draw_sphere(height * 0.2, 8, 8)
+    glPopMatrix()
+    
+    glPopMatrix()
+
 def draw_environment():
-    """Draw the environment (skybox, ground, etc.)."""
+    """Draw the environment (skybox, ground, trees, etc.)."""
     # Draw a simple ground plane
     glPushAttrib(GL_ENABLE_BIT | GL_LIGHTING_BIT)
     glDisable(GL_LIGHTING)
     glColor3f(0.2, 0.6, 0.2)  # Green ground
     
     glBegin(GL_QUADS)
-    glVertex3f(-100.0, -1.0, -100.0)
-    glVertex3f(100.0, -1.0, -100.0)
-    glVertex3f(100.0, -1.0, 100.0)
-    glVertex3f(-100.0, -1.0, 100.0)
+    glVertex3f(-200.0, -1.0, -200.0)
+    glVertex3f(200.0, -1.0, -200.0)
+    glVertex3f(200.0, -1.0, 200.0)
+    glVertex3f(-200.0, -1.0, 200.0)
     glEnd()
     
     # Draw some simple skybox elements
@@ -304,43 +339,135 @@ def draw_environment():
     for i in range(0, 360, 30):
         angle1 = math.radians(i)
         angle2 = math.radians(i + 30)
-        x1 = 80.0 * math.cos(angle1)
-        z1 = 80.0 * math.sin(angle1)
-        x2 = 80.0 * math.cos(angle2)
-        z2 = 80.0 * math.sin(angle2)
+        x1 = 150.0 * math.cos(angle1)
+        z1 = 150.0 * math.sin(angle1)
+        x2 = 150.0 * math.cos(angle2)
+        z2 = 150.0 * math.sin(angle2)
         
         glVertex3f(x1, 5.0, z1)
         glVertex3f(x2, 5.0, z2)
-        glVertex3f(0.0, 15.0, 0.0)
+        glVertex3f(0.0, 25.0, 0.0)
     glEnd()
     
     glPopAttrib()
+    
+    # Draw trees around the track
+    glEnable(GL_LIGHTING)
+    
+    # Tree positions around the track (avoiding the track itself)
+    tree_positions = [
+        # Near starting area
+        (10.0, -1.0, 15.0), (25.0, -1.0, 20.0), (5.0, -1.0, -15.0), (30.0, -1.0, -20.0),
+        
+        # First section
+        (15.0, -1.0, 25.0), (35.0, -1.0, 30.0), (20.0, -1.0, -25.0), (40.0, -1.0, -30.0),
+        
+        # Second section
+        (45.0, -1.0, 20.0), (60.0, -1.0, 25.0), (50.0, -1.0, -20.0), (65.0, -1.0, -25.0),
+        
+        # Third section
+        (70.0, -1.0, 30.0), (85.0, -1.0, 35.0), (75.0, -1.0, -30.0), (90.0, -1.0, -35.0),
+        
+        # Fourth section
+        (95.0, -1.0, 25.0), (110.0, -1.0, 30.0), (100.0, -1.0, -25.0), (115.0, -1.0, -30.0),
+        
+        # Fifth section
+        (120.0, -1.0, 20.0), (135.0, -1.0, 25.0), (125.0, -1.0, -20.0), (140.0, -1.0, -25.0),
+        
+        # Sixth section
+        (145.0, -1.0, 15.0), (160.0, -1.0, 20.0), (150.0, -1.0, -15.0), (165.0, -1.0, -20.0),
+        
+        # Scattered trees in open areas
+        (-20.0, -1.0, 10.0), (-30.0, -1.0, -10.0), (180.0, -1.0, 10.0), (190.0, -1.0, -10.0),
+        (50.0, -1.0, 50.0), (100.0, -1.0, 50.0), (50.0, -1.0, -50.0), (100.0, -1.0, -50.0),
+        (-10.0, -1.0, 50.0), (-10.0, -1.0, -50.0), (200.0, -1.0, 50.0), (200.0, -1.0, -50.0),
+    ]
+    
+    # Draw all trees
+    for tree_pos in tree_positions:
+        draw_tree(tree_pos, height=np.random.uniform(6.0, 12.0), trunk_width=np.random.uniform(0.3, 0.7))
 
-def draw_track(control_points, samples=200):
-    """Draw the roller coaster track as a line strip."""
+def draw_track(control_points, samples=400):
+    """Draw the roller coaster track as double lines with supports."""
     glPushAttrib(GL_ENABLE_BIT | GL_LIGHTING_BIT)
     glDisable(GL_LIGHTING)
-    glLineWidth(3.0)
+    glLineWidth(4.0)
     
-    glBegin(GL_LINE_STRIP)
+    # Draw the main track (double lines)
     glColor3f(0.0, 0.0, 0.0)  # Black track
     
+    # Left rail
+    glBegin(GL_LINE_STRIP)
     for i in range(samples + 1):
         s = i / float(samples)
         p = get_point(control_points, s)
-        glVertex3f(float(p[0]), float(p[1]), float(p[2]))
-    
+        forward = get_tangent(control_points, s)
+        up = get_normal(control_points, s)
+        right = np.cross(forward, up)
+        right = normalize(right)
+        
+        # Offset to the left
+        left_pos = p + right * 0.3
+        glVertex3f(float(left_pos[0]), float(left_pos[1]), float(left_pos[2]))
     glEnd()
     
+    # Right rail
+    glBegin(GL_LINE_STRIP)
+    for i in range(samples + 1):
+        s = i / float(samples)
+        p = get_point(control_points, s)
+        forward = get_tangent(control_points, s)
+        up = get_normal(control_points, s)
+        right = np.cross(forward, up)
+        right = normalize(right)
+        
+        # Offset to the right
+        right_pos = p - right * 0.3
+        glVertex3f(float(right_pos[0]), float(right_pos[1]), float(right_pos[2]))
+    glEnd()
+    
+    # Draw cross-ties between rails
+    glLineWidth(2.0)
+    glColor3f(0.3, 0.3, 0.3)  # Dark gray ties
+    for i in range(0, samples + 1, 5):
+        s = i / float(samples)
+        p = get_point(control_points, s)
+        forward = get_tangent(control_points, s)
+        up = get_normal(control_points, s)
+        right = np.cross(forward, up)
+        right = normalize(right)
+        
+        # Draw cross-tie
+        left_pos = p + right * 0.3
+        right_pos = p - right * 0.3
+        
+        glBegin(GL_LINES)
+        glVertex3f(float(left_pos[0]), float(left_pos[1]), float(left_pos[2]))
+        glVertex3f(float(right_pos[0]), float(right_pos[1]), float(right_pos[2]))
+        glEnd()
+    
     # Draw track supports
+    glLineWidth(3.0)
     glColor3f(0.4, 0.4, 0.4)  # Gray supports
-    for i in range(0, samples + 1, 10):
+    for i in range(0, samples + 1, 8):
         s = i / float(samples)
         p = get_point(control_points, s)
         
+        # Draw support post
         glBegin(GL_LINES)
         glVertex3f(float(p[0]), float(p[1]), float(p[2]))
         glVertex3f(float(p[0]), -1.0, float(p[2]))
+        glEnd()
+        
+        # Draw support base
+        glBegin(GL_LINES)
+        glVertex3f(float(p[0]) - 0.5, -1.0, float(p[2]))
+        glVertex3f(float(p[0]) + 0.5, -1.0, float(p[2]))
+        glEnd()
+        
+        glBegin(GL_LINES)
+        glVertex3f(float(p[0]), -1.0, float(p[2]) - 0.5)
+        glVertex3f(float(p[0]), -1.0, float(p[2]) + 0.5)
         glEnd()
     
     glPopAttrib()
