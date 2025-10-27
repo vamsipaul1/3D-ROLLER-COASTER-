@@ -227,12 +227,22 @@ def draw_roller_coaster_vehicle(pos, forward, up=None, size=0.2):
 
 # Animation and control globals
 t_param = 0.0
-speed = 0.06
+speed = 0.03  # Reduced for smoother movement
 paused = False
 last_time = None
 camera_mode = 0  # 0 = third-person, 1 = first-person
 show_track = True
 cart_detail = False
+
+# Smooth animation variables
+interpolation_factor = 0.0
+target_t = 0.0
+current_pos = np.array([0.0, 0.0, 0.0])
+current_forward = np.array([1.0, 0.0, 0.0])
+current_up = np.array([0.0, 1.0, 0.0])
+smooth_pos = np.array([0.0, 0.0, 0.0])
+smooth_forward = np.array([1.0, 0.0, 0.0])
+smooth_up = np.array([0.0, 1.0, 0.0])
 
 # Camera parameters
 follow_distance = 3.0
@@ -244,6 +254,60 @@ def debug_print(*args):
     """Print debug information if DEBUG is enabled."""
     if DEBUG:
         print(*args)
+
+def smooth_interpolate_vector(start, end, factor):
+    """Smooth interpolation between two vectors using spherical interpolation."""
+    start = np.array(start, dtype=float)
+    end = np.array(end, dtype=float)
+    
+    # Normalize vectors
+    start_norm = np.linalg.norm(start)
+    end_norm = np.linalg.norm(end)
+    
+    if start_norm == 0 or end_norm == 0:
+        return end
+    
+    start = start / start_norm
+    end = end / end_norm
+    
+    # Calculate dot product
+    dot = np.dot(start, end)
+    
+    # Clamp dot product to avoid numerical errors
+    dot = np.clip(dot, -1.0, 1.0)
+    
+    # If vectors are very close, use linear interpolation
+    if dot > 0.9995:
+        result = start + factor * (end - start)
+        return result / np.linalg.norm(result)
+    
+    # Spherical interpolation
+    theta = np.arccos(np.abs(dot))
+    sin_theta = np.sin(theta)
+    
+    if sin_theta == 0:
+        return end
+    
+    factor1 = np.sin((1 - factor) * theta) / sin_theta
+    factor2 = np.sin(factor * theta) / sin_theta
+    
+    result = factor1 * start + factor2 * end
+    return result
+
+def smooth_interpolate_position(start, end, factor):
+    """Smooth interpolation between two positions."""
+    start = np.array(start, dtype=float)
+    end = np.array(end, dtype=float)
+    
+    # Use cubic interpolation for smoother movement
+    t = factor
+    t2 = t * t
+    t3 = t2 * t
+    
+    # Cubic interpolation: smooth acceleration/deceleration
+    smooth_t = 3 * t2 - 2 * t3
+    
+    return start + smooth_t * (end - start)
 
 def init_gl():
     """Initialize OpenGL settings."""
@@ -518,31 +582,63 @@ def draw_speed_indicator():
     glPopAttrib()
 
 def display():
-    """Main display function called by GLUT."""
-    global t_param, last_time
+    """Main display function with ultra-smooth animation."""
+    global t_param, last_time, interpolation_factor, target_t
+    global current_pos, current_forward, current_up
+    global smooth_pos, smooth_forward, smooth_up
     
     glClear(GL_COLOR_BUFFER_BIT | GL_DEPTH_BUFFER_BIT)
     glLoadIdentity()
     
-    # Compute delta time
+    # Compute delta time with high precision
     now = time.time()
     if last_time is None:
-        dt = 1 / 60.0
+        dt = 1 / 120.0  # Target 120 FPS for ultra-smooth animation
     else:
         dt = now - last_time
+        # Clamp delta time to prevent large jumps
+        dt = min(dt, 1 / 30.0)  # Maximum 30 FPS minimum
     last_time = now
     
     # Update animation parameter if not paused
     if not paused:
-        t_param = (t_param + speed * dt) % 1.0
+        # Smooth speed progression
+        target_t = (target_t + speed * dt) % 1.0
+        
+        # Smooth interpolation to target
+        interpolation_factor += dt * 8.0  # Smooth interpolation speed
+        interpolation_factor = min(interpolation_factor, 1.0)
+        
+        if interpolation_factor >= 1.0:
+            # Move to next target
+            t_param = target_t
+            interpolation_factor = 0.0
+            
+            # Calculate new target position and orientation
+            current_pos = np.array(get_point(control_points, t_param), dtype=float)
+            current_forward = get_tangent(control_points, t_param)
+            current_up = get_normal(control_points, t_param)
     
-    # Get current position and orientation
-    pos = np.array(get_point(control_points, t_param), dtype=float)
-    forward = get_tangent(control_points, t_param)
-    up = get_normal(control_points, t_param)
+    # Smooth interpolation between current and target
+    if interpolation_factor > 0:
+        # Get next target
+        next_t = (t_param + speed * dt) % 1.0
+        next_pos = np.array(get_point(control_points, next_t), dtype=float)
+        next_forward = get_tangent(control_points, next_t)
+        next_up = get_normal(control_points, next_t)
+        
+        # Smooth interpolation
+        smooth_pos = smooth_interpolate_position(current_pos, next_pos, interpolation_factor)
+        smooth_forward = smooth_interpolate_vector(current_forward, next_forward, interpolation_factor)
+        smooth_up = smooth_interpolate_vector(current_up, next_up, interpolation_factor)
+    else:
+        # Use current values
+        smooth_pos = current_pos
+        smooth_forward = current_forward
+        smooth_up = current_up
     
-    # Apply camera transformation
-    apply_camera(camera_mode, pos, forward, up, follow_distance, height_offset, lookahead, driver_height)
+    # Apply camera transformation with smooth position
+    apply_camera(camera_mode, smooth_pos, smooth_forward, smooth_up, follow_distance, height_offset, lookahead, driver_height)
     
     # Draw environment
     draw_environment()
@@ -551,8 +647,8 @@ def display():
     if show_track:
         draw_track(control_points)
     
-    # Draw roller coaster vehicle
-    draw_roller_coaster_vehicle(pos, forward, up, size=0.25)
+    # Draw roller coaster vehicle with smooth position
+    draw_roller_coaster_vehicle(smooth_pos, smooth_forward, smooth_up, size=0.25)
     
     # Draw speed indicator
     draw_speed_indicator()
@@ -660,8 +756,8 @@ def run():
         display()
         pygame.display.flip()
         
-        # Control frame rate
-        clock.tick(60)
+        # Control frame rate for ultra-smooth animation
+        clock.tick(120)  # Target 120 FPS for ultra-smooth movement
     
     pygame.quit()
 

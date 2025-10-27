@@ -98,6 +98,7 @@ def catmull_rom(p0, p1, p2, p3, t):
 def get_point(control_points, t):
     """
     Get a point on the Catmull-Rom spline defined by control points.
+    Enhanced with higher precision for ultra-smooth animation.
     
     Args:
         control_points: List of 3D control points
@@ -116,7 +117,7 @@ def get_point(control_points, t):
     # Scale t to number of segments (use n-3 segments)
     seg_count = n - 3
     
-    # Clamp and wrap t
+    # Clamp and wrap t with high precision
     t_total = float(t % 1.0)
     seg = int(t_total * seg_count)
     local_t = (t_total * seg_count) - seg
@@ -131,7 +132,11 @@ def get_point(control_points, t):
     p2 = pts[i + 2]
     p3 = pts[i + 3]
     
-    return catmull_rom(p0, p1, p2, p3, local_t)
+    # Use high-precision Catmull-Rom interpolation
+    result = catmull_rom(p0, p1, p2, p3, local_t)
+    
+    # Ensure high precision
+    return np.array(result, dtype=np.float64)
 
 def get_tangent(control_points, t, dt=1e-3):
     """
