@@ -227,22 +227,21 @@ def draw_roller_coaster_vehicle(pos, forward, up=None, size=0.2):
 
 # Animation and control globals
 t_param = 0.0
-speed = 0.03  # Reduced for smoother movement
+base_speed = 0.02  # Base speed for elegant movement
+current_speed = 0.02  # Current actual speed
+target_speed = 0.02  # Target speed for smooth acceleration
 paused = False
 last_time = None
 camera_mode = 0  # 0 = third-person, 1 = first-person
 show_track = True
 cart_detail = False
 
-# Smooth animation variables
-interpolation_factor = 0.0
-target_t = 0.0
-current_pos = np.array([0.0, 0.0, 0.0])
-current_forward = np.array([1.0, 0.0, 0.0])
-current_up = np.array([0.0, 1.0, 0.0])
-smooth_pos = np.array([0.0, 0.0, 0.0])
-smooth_forward = np.array([1.0, 0.0, 0.0])
-smooth_up = np.array([0.0, 1.0, 0.0])
+# Elegant smooth movement variables
+vehicle_pos = np.array([0.0, 0.0, 0.0])
+vehicle_forward = np.array([1.0, 0.0, 0.0])
+vehicle_up = np.array([0.0, 1.0, 0.0])
+velocity = np.array([0.0, 0.0, 0.0])
+acceleration = 0.0
 
 # Camera parameters
 follow_distance = 3.0
@@ -255,59 +254,29 @@ def debug_print(*args):
     if DEBUG:
         print(*args)
 
-def smooth_interpolate_vector(start, end, factor):
-    """Smooth interpolation between two vectors using spherical interpolation."""
+def elegant_lerp(start, end, factor):
+    """Elegant linear interpolation with smooth easing."""
     start = np.array(start, dtype=float)
     end = np.array(end, dtype=float)
     
-    # Normalize vectors
-    start_norm = np.linalg.norm(start)
-    end_norm = np.linalg.norm(end)
+    # Smooth easing function (ease-in-out)
+    eased_factor = factor * factor * (3.0 - 2.0 * factor)
     
-    if start_norm == 0 or end_norm == 0:
-        return end
-    
-    start = start / start_norm
-    end = end / end_norm
-    
-    # Calculate dot product
-    dot = np.dot(start, end)
-    
-    # Clamp dot product to avoid numerical errors
-    dot = np.clip(dot, -1.0, 1.0)
-    
-    # If vectors are very close, use linear interpolation
-    if dot > 0.9995:
-        result = start + factor * (end - start)
-        return result / np.linalg.norm(result)
-    
-    # Spherical interpolation
-    theta = np.arccos(np.abs(dot))
-    sin_theta = np.sin(theta)
-    
-    if sin_theta == 0:
-        return end
-    
-    factor1 = np.sin((1 - factor) * theta) / sin_theta
-    factor2 = np.sin(factor * theta) / sin_theta
-    
-    result = factor1 * start + factor2 * end
-    return result
+    return start + eased_factor * (end - start)
 
-def smooth_interpolate_position(start, end, factor):
-    """Smooth interpolation between two positions."""
+def smooth_vector_lerp(start, end, factor):
+    """Smooth vector interpolation with normalization."""
     start = np.array(start, dtype=float)
     end = np.array(end, dtype=float)
     
-    # Use cubic interpolation for smoother movement
-    t = factor
-    t2 = t * t
-    t3 = t2 * t
+    # Simple linear interpolation
+    result = start + factor * (end - start)
     
-    # Cubic interpolation: smooth acceleration/deceleration
-    smooth_t = 3 * t2 - 2 * t3
-    
-    return start + smooth_t * (end - start)
+    # Normalize if it's a direction vector
+    norm = np.linalg.norm(result)
+    if norm > 0:
+        return result / norm
+    return result
 
 def init_gl():
     """Initialize OpenGL settings."""
@@ -562,7 +531,7 @@ def draw_speed_indicator():
     glEnd()
     
     # Draw speed bar
-    speed_percent = min(speed / 0.2, 1.0)  # Normalize to max speed of 0.2
+    speed_percent = min(speed / 0.15, 1.0)  # Normalize to max speed of 0.15
     bar_width = 200 * speed_percent
     
     glColor3f(1.0 - speed_percent, speed_percent, 0.0)  # Red to green
@@ -597,45 +566,43 @@ def display():
     else:
         dt = now - last_time
         # Clamp delta time to prevent large jumps
-        dt = min(dt, 1 / 30.0)  # Maximum 30 FPS minimum
+        dt = min(dt, 1 / 30.0)  # Cap dt to avoid large teleport jumps
     last_time = now
-    
-    # Update animation parameter if not paused
+
+    # Continuous time-based parameter update with smooth speed
     if not paused:
-        # Smooth speed progression
-        target_t = (target_t + speed * dt) % 1.0
+        # Smooth speed acceleration/deceleration
+        speed_diff = target_speed - speed
+        speed += speed_diff * 3.0 * dt  # Smooth acceleration factor
+        speed = max(0.0, min(speed, 0.15))  # Clamp speed
         
-        # Smooth interpolation to target
-        interpolation_factor += dt * 8.0  # Smooth interpolation speed
-        interpolation_factor = min(interpolation_factor, 1.0)
-        
-        if interpolation_factor >= 1.0:
-            # Move to next target
-            t_param = target_t
-            interpolation_factor = 0.0
-            
-            # Calculate new target position and orientation
-            current_pos = np.array(get_point(control_points, t_param), dtype=float)
-            current_forward = get_tangent(control_points, t_param)
-            current_up = get_normal(control_points, t_param)
-    
-    # Smooth interpolation between current and target
-    if interpolation_factor > 0:
-        # Get next target
-        next_t = (t_param + speed * dt) % 1.0
-        next_pos = np.array(get_point(control_points, next_t), dtype=float)
-        next_forward = get_tangent(control_points, next_t)
-        next_up = get_normal(control_points, next_t)
-        
-        # Smooth interpolation
-        smooth_pos = smooth_interpolate_position(current_pos, next_pos, interpolation_factor)
-        smooth_forward = smooth_interpolate_vector(current_forward, next_forward, interpolation_factor)
-        smooth_up = smooth_interpolate_vector(current_up, next_up, interpolation_factor)
-    else:
-        # Use current values
-        smooth_pos = current_pos
-        smooth_forward = current_forward
-        smooth_up = current_up
+        # Advance parameter continuously (frame-rate independent)
+        t_param = (t_param + speed * dt) % 1.0
+
+    # Desired (target) pose at continuous t_param
+    desired_pos = np.array(get_point(control_points, t_param), dtype=float)
+    desired_forward = get_tangent(control_points, t_param)
+    desired_up = get_normal(control_points, t_param)
+
+    # Exponential smoothing (frame-rate independent low-pass filter)
+    # Smoothing speed controls how quickly the rendered pose follows the desired pose.
+    # Larger values = snappier (less smoothing). Typical range: 5.0 - 20.0
+    smoothing_speed = 12.0
+    alpha = 1.0 - math.exp(-smoothing_speed * dt)
+
+    # Smooth position using exponential moving toward target
+    smooth_pos = smooth_pos + (desired_pos - smooth_pos) * alpha
+
+    # Smooth orientation vectors (forward/up). Use normalized lerp for stability.
+    def smooth_dir(a, b, a_factor):
+        a = np.array(a, dtype=float)
+        b = np.array(b, dtype=float)
+        out = a + (b - a) * a_factor
+        n = np.linalg.norm(out)
+        return out / n if n != 0 else out
+
+    smooth_forward = smooth_dir(smooth_forward, desired_forward, alpha)
+    smooth_up = smooth_dir(smooth_up, desired_up, alpha)
     
     # Apply camera transformation with smooth position
     apply_camera(camera_mode, smooth_pos, smooth_forward, smooth_up, follow_distance, height_offset, lookahead, driver_height)
@@ -673,20 +640,20 @@ def print_controls():
     print(f"  PyOpenGL available: True")
     print(f"  get_point function: Available")
     print(f"  Control points: {len(control_points)}")
-    print(f"  Initial speed: {speed}")
+    print(f"  Initial speed: {base_speed}")
     print(f"  Camera mode: {'First-person' if camera_mode else 'Third-person'}")
     print("="*50)
 
 def handle_keyboard(key):
-    """Handle keyboard input."""
-    global speed, paused, camera_mode, show_track
+    """Handle keyboard input with smooth speed changes."""
+    global target_speed, paused, camera_mode, show_track
     
     if key == K_w:
-        speed = min(0.2, speed + 0.02)
-        debug_print("Speed increased to:", speed)
+        target_speed = min(0.15, target_speed + 0.01)
+        debug_print("Target speed increased to:", target_speed)
     elif key == K_s:
-        speed = max(0.0, speed - 0.02)
-        debug_print("Speed decreased to:", speed)
+        target_speed = max(0.0, target_speed - 0.01)
+        debug_print("Target speed decreased to:", target_speed)
     elif key == K_SPACE:
         paused = not paused
         debug_print("Paused:", paused)
@@ -756,8 +723,8 @@ def run():
         display()
         pygame.display.flip()
         
-        # Control frame rate for ultra-smooth animation
-        clock.tick(120)  # Target 120 FPS for ultra-smooth movement
+        # Control frame rate for smooth animation
+        clock.tick(60)  # 60 FPS for smooth, stable movement
     
     pygame.quit()
 
