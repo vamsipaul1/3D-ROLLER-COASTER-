@@ -34,18 +34,22 @@ def apply_camera(mode, pos, forward, up=None, follow_distance=2.0, height_offset
         up = np.array([0.0, 1.0, 0.0])
     up = normalize(up)
     
-    if mode == 0:  # Third-person follow camera - ULTRA-SMOOTH FOLLOWING
-        # Position camera behind and above the cart with ultra-smooth following
-        eye = pos - forward * follow_distance + up * height_offset
+    if mode == 0:  # Forward-facing camera - REALISTIC ROLLER COASTER VIEW
+        # Position camera at driver's eye level looking forward
+        eye = pos + up * driver_height + forward * 0.2  # Slightly forward for realistic view
         
-        # Look ahead with ultra-smooth anticipation - focus on smooth movement
-        center = pos + forward * (lookahead * 0.8) + up * 0.15  # Look closer for smoother following
+        # Look forward along the track with cinematic anticipation
+        center = pos + forward * (lookahead * 3.0) + up * 0.1  # Look far ahead for cinematic feel
         
-        # Add ultra-subtle camera smoothing for cinematic feel
+        # Add ultra-subtle camera smoothing for realistic movement
         import math
         import time
-        # Ultra-subtle camera sway for smoothness
-        sway = math.sin(time.time() * 1.5) * 0.0005  # Very subtle sway for smoothness
+        # Very subtle head movement for realism
+        head_bob = math.sin(time.time() * 4.0) * 0.005  # Subtle head movement
+        eye = eye + up * head_bob
+        
+        # Add subtle camera sway for realistic vehicle movement
+        sway = math.sin(time.time() * 2.0) * 0.002  # Very subtle sway
         eye = eye + np.cross(forward, up) * sway
     else:  # First-person camera - ULTRA-ELEGANT DRIVER VIEW
         # Position camera at realistic driver's eye level with slight forward offset

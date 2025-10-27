@@ -266,11 +266,11 @@ smooth_pos = initial_track_pos.copy()
 smooth_forward = initial_track_forward.copy()
 smooth_up = initial_track_up.copy()
 
-# Camera parameters - OPTIMIZED FOR ULTRA-SMOOTH FOLLOWING
-follow_distance = 5.0  # Increased for smoother following
-height_offset = 3.0   # Increased for better overview
-lookahead = 1.2       # Optimized for smooth following
-driver_height = 0.4   # Increased for better driver view
+# Camera parameters - OPTIMIZED FOR FORWARD-FACING CINEMATIC VIEW
+follow_distance = 6.0  # Increased for cinematic following
+height_offset = 4.0   # Increased for dramatic overview
+lookahead = 2.0       # Increased for cinematic anticipation
+driver_height = 0.5   # Increased for better driver view
 
 def debug_print(*args):
     """Print debug information if DEBUG is enabled."""
@@ -328,136 +328,154 @@ def init_gl():
     glColorMaterial(GL_FRONT_AND_BACK, GL_AMBIENT_AND_DIFFUSE)
 
 def reshape(w, h):
-    """Handle window resize events."""
+    """Handle window resize events with cinematic wide-angle view."""
     global WIN_WIDTH, WIN_HEIGHT
     WIN_WIDTH, WIN_HEIGHT = w, h
     
     glViewport(0, 0, w, h)
     glMatrixMode(GL_PROJECTION)
     glLoadIdentity()
-    gluPerspective(60.0, w / float(h if h != 0 else 1), 0.1, 1000.0)
+    # Cinematic wide-angle view (75 degrees for dramatic effect)
+    gluPerspective(75.0, w / float(h if h != 0 else 1), 0.1, 1000.0)
     glMatrixMode(GL_MODELVIEW)
 
 def draw_tree(pos, height=8.0, trunk_width=0.5):
-    """Draw a simple tree at the given position - ENHANCED VISIBILITY."""
+    """Draw a realistic upright tree - PROPERLY ALIGNED."""
     glPushMatrix()
     glTranslatef(pos[0], pos[1], pos[2])
     
-    # Enable lighting for better visibility
+    # Enable lighting for realistic appearance
     glEnable(GL_LIGHTING)
     glEnable(GL_LIGHT0)
     
-    # Draw trunk - Make it more visible
-    glColor3f(0.5, 0.3, 0.1)  # Brighter brown trunk
+    # Draw trunk - UPRIGHT and proportional
+    glColor3f(0.4, 0.25, 0.1)  # Realistic brown trunk
     glPushMatrix()
-    glScalef(trunk_width, height * 0.6, trunk_width)
+    glScalef(trunk_width, height * 0.6, trunk_width)  # Proper scaling for upright tree
     draw_cube(1.0)
     glPopMatrix()
     
-    # Draw foliage - Make it much more visible
-    glColor3f(0.0, 0.9, 0.0)  # Bright green foliage
+    # Draw foliage - REALISTIC GREEN with proper proportions
+    glColor3f(0.0, 0.7, 0.0)  # Realistic green foliage
     
-    # Main foliage - larger and more detailed
+    # Main foliage - properly proportioned
     glPushMatrix()
     glTranslatef(0, height * 0.4, 0)
-    draw_sphere(height * 0.4, 16, 16)  # More detailed sphere
+    draw_sphere(height * 0.35, 20, 20)  # High detail for realism
     glPopMatrix()
     
     # Upper foliage
     glPushMatrix()
     glTranslatef(0, height * 0.7, 0)
-    draw_sphere(height * 0.3, 16, 16)
+    draw_sphere(height * 0.28, 20, 20)
     glPopMatrix()
     
     # Top foliage
     glPushMatrix()
     glTranslatef(0, height * 0.9, 0)
-    draw_sphere(height * 0.25, 16, 16)
+    draw_sphere(height * 0.22, 20, 20)
     glPopMatrix()
     
     glPopMatrix()
 
 def draw_environment():
-    """Draw the environment (skybox, ground, trees, etc.)."""
-    # Draw a simple ground plane
+    """Draw realistic environment with clear blue sky and natural lighting."""
+    # Setup natural lighting
+    glEnable(GL_LIGHTING)
+    glEnable(GL_LIGHT0)
+    
+    # Natural sunlight from above
+    light_pos = [0.0, 50.0, 0.0, 1.0]  # Sun position
+    light_diffuse = [1.0, 0.95, 0.8, 1.0]  # Warm sunlight
+    light_ambient = [0.3, 0.4, 0.6, 1.0]  # Blue sky ambient
+    
+    glLightfv(GL_LIGHT0, GL_POSITION, light_pos)
+    glLightfv(GL_LIGHT0, GL_DIFFUSE, light_diffuse)
+    glLightfv(GL_LIGHT0, GL_AMBIENT, light_ambient)
+    
+    # Draw clear blue sky background
     glPushAttrib(GL_ENABLE_BIT | GL_LIGHTING_BIT)
     glDisable(GL_LIGHTING)
-    glColor3f(0.2, 0.6, 0.2)  # Green ground
+    glColor3f(0.5, 0.8, 1.0)  # Clear blue sky
     
-    glBegin(GL_QUADS)
-    glVertex3f(-200.0, -1.0, -200.0)
-    glVertex3f(200.0, -1.0, -200.0)
-    glVertex3f(200.0, -1.0, 200.0)
-    glVertex3f(-200.0, -1.0, 200.0)
-    glEnd()
-    
-    # Draw some simple skybox elements
-    glColor3f(0.7, 0.9, 1.0)  # Light blue sky
-    
-    # Draw distant mountains/hills
+    # Draw sky dome
     glBegin(GL_TRIANGLES)
-    for i in range(0, 360, 30):
+    for i in range(0, 360, 10):
         angle1 = math.radians(i)
-        angle2 = math.radians(i + 30)
-        x1 = 150.0 * math.cos(angle1)
-        z1 = 150.0 * math.sin(angle1)
-        x2 = 150.0 * math.cos(angle2)
-        z2 = 150.0 * math.sin(angle2)
+        angle2 = math.radians(i + 10)
+        x1 = 200.0 * math.cos(angle1)
+        z1 = 200.0 * math.sin(angle1)
+        x2 = 200.0 * math.cos(angle2)
+        z2 = 200.0 * math.sin(angle2)
         
-        glVertex3f(x1, 5.0, z1)
-        glVertex3f(x2, 5.0, z2)
-        glVertex3f(0.0, 25.0, 0.0)
+        glVertex3f(x1, 30.0, z1)
+        glVertex3f(x2, 30.0, z2)
+        glVertex3f(0.0, 50.0, 0.0)  # Sky center
     glEnd()
     
     glPopAttrib()
     
-    # VISIBLE TREE SYSTEM - Strategic placement for clear visibility
+    # Draw realistic ground plane
+    glPushAttrib(GL_ENABLE_BIT | GL_LIGHTING_BIT)
+    glDisable(GL_LIGHTING)
+    glColor3f(0.3, 0.5, 0.2)  # Natural grass color
+    
+    glBegin(GL_QUADS)
+    glVertex3f(-300.0, -1.0, -300.0)
+    glVertex3f(300.0, -1.0, -300.0)
+    glVertex3f(300.0, -1.0, 300.0)
+    glVertex3f(-300.0, -1.0, 300.0)
+    glEnd()
+    
+    glPopAttrib()
+    
+    # REALISTIC TREE SYSTEM - Optimized for forward-facing camera view
     glEnable(GL_LIGHTING)
     glEnable(GL_LIGHT0)
     
-    # Create clearly visible trees around the track
+    # Create realistic forest around the track
     tree_positions = []
     
-    # Generate trees in organized patterns - CLOSE TO TRACK for visibility
+    # Generate trees in organized patterns - OPTIMIZED FOR FORWARD VIEW
     import random
     random.seed(42)  # Consistent tree placement
     
-    # Trees along the track path - CLOSER for better visibility
-    track_x_positions = [0, 15, 30, 45, 60, 75, 90, 105, 120, 135, 150, 165, 180, 195, 210, 225, 240]
+    # Trees along the track path - CLOSER for better forward visibility
+    track_x_positions = [0, 12, 24, 36, 48, 60, 72, 84, 96, 108, 120, 132, 144, 156, 168, 180, 192, 204, 216, 228, 240]
     
     for x in track_x_positions:
-        # Left side trees - CLOSER to track
-        for z_offset in [8, 12, 16, 20]:
-            tree_positions.append((x + random.uniform(-3, 3), -1.0, z_offset + random.uniform(-2, 2)))
+        # Left side trees - CLOSER for forward view
+        for z_offset in [6, 10, 14, 18]:
+            tree_positions.append((x + random.uniform(-2, 2), -1.0, z_offset + random.uniform(-1, 1)))
         
-        # Right side trees - CLOSER to track
-        for z_offset in [-8, -12, -16, -20]:
-            tree_positions.append((x + random.uniform(-3, 3), -1.0, z_offset + random.uniform(-2, 2)))
+        # Right side trees - CLOSER for forward view
+        for z_offset in [-6, -10, -14, -18]:
+            tree_positions.append((x + random.uniform(-2, 2), -1.0, z_offset + random.uniform(-1, 1)))
     
-    # Additional forest areas - CLOSER for visibility
+    # Additional forest areas - CLOSER for forward visibility
     forest_areas = [
         # Left forest - closer
-        (-20, -30, 15, 25),
-        (-15, -25, 25, 35),
+        (-15, -25, 10, 20),
+        (-10, -20, 20, 30),
         # Right forest - closer
-        (-20, -30, -15, -25),
-        (-15, -25, -35, -25),
+        (-15, -25, -10, -20),
+        (-10, -20, -30, -20),
         # Back forest - closer
-        (250, 270, -20, 20),
-        (255, 275, -30, 30),
+        (250, 270, -15, 15),
+        (255, 275, -25, 25),
     ]
     
     for x_min, x_max, z_min, z_max in forest_areas:
-        for _ in range(6):  # 6 trees per forest area
+        for _ in range(5):  # 5 trees per forest area
             x = random.uniform(x_min, x_max)
             z = random.uniform(z_min, z_max)
             tree_positions.append((x, -1.0, z))
     
-    # Draw all trees with enhanced visibility
+    # Draw all trees with realistic proportions
     for tree_pos in tree_positions:
-        # Create variety in tree appearance - LARGER for visibility
-        height = random.uniform(12.0, 18.0)  # Taller trees
-        trunk_width = random.uniform(0.6, 1.0)  # Thicker trunks
+        # Create variety in tree appearance - REALISTIC SIZES
+        height = random.uniform(10.0, 16.0)  # Realistic tree heights
+        trunk_width = random.uniform(0.5, 0.8)  # Realistic trunk widths
         draw_tree(tree_pos, height=height, trunk_width=trunk_width)
 
 def draw_track(control_points, samples=400):
@@ -466,8 +484,8 @@ def draw_track(control_points, samples=400):
     glDisable(GL_LIGHTING)
     glLineWidth(4.0)
     
-    # Draw the main track (double lines)
-    glColor3f(0.0, 0.0, 0.0)  # Black track
+    # Draw detailed steel rails
+    glColor3f(0.6, 0.6, 0.6)  # Bright steel rail color
     
     # Left rail
     glBegin(GL_LINE_STRIP)
@@ -591,11 +609,19 @@ def draw_speed_indicator():
     glPopAttrib()
 
 def display():
-    """Main display function with ultra-smooth animation."""
+    """Main display function with cinematic motion blur and ultra-smooth animation."""
     global t_param, last_time, interpolation_factor, target_t
     global current_pos, current_forward, current_up
     global smooth_pos, smooth_forward, smooth_up
     global current_speed, target_speed, smoothing_speed
+    
+    # MOTION BLUR EFFECT for speed simulation
+    if current_speed > 0.05:  # Apply motion blur at higher speeds
+        glEnable(GL_BLEND)
+        glBlendFunc(GL_SRC_ALPHA, GL_ONE_MINUS_SRC_ALPHA)
+        glClearColor(0.5, 0.8, 1.0, 0.8)  # Semi-transparent clear
+    else:
+        glClearColor(0.5, 0.8, 1.0, 1.0)  # Normal clear
     
     glClear(GL_COLOR_BUFFER_BIT | GL_DEPTH_BUFFER_BIT)
     glLoadIdentity()
@@ -610,12 +636,12 @@ def display():
         dt = min(dt, 1 / 30.0)  # Cap dt to avoid large teleport jumps
     last_time = now
 
-    # ULTRA-SMOOTH ANIMATION SYSTEM - Real roller coaster experience
+    # ULTRA-SMOOTH ANIMATION SYSTEM - Cinematic roller coaster experience
     if not paused:
         # INSTANT speed response for maximum control
         speed_diff = target_speed - current_speed
-        current_speed += speed_diff * 10.0 * dt  # Ultra-fast acceleration
-        current_speed = max(0.0, min(current_speed, 0.25))  # Higher max speed for excitement
+        current_speed += speed_diff * 12.0 * dt  # Ultra-fast acceleration
+        current_speed = max(0.0, min(current_speed, 0.30))  # Higher max speed for excitement
         
         # Advance parameter continuously (frame-rate independent)
         t_param = (t_param + current_speed * dt) % 1.0
@@ -625,19 +651,19 @@ def display():
     desired_forward = get_tangent(control_points, t_param)
     desired_up = get_normal(control_points, t_param)
 
-    # ULTRA-SMOOTH TRACK FOLLOWING SYSTEM
-    # Provides perfect fluidity at all speeds - especially slow speeds
+    # CINEMATIC SMOOTH TRACK FOLLOWING SYSTEM
+    # Provides perfect fluidity at all speeds - especially for cinematic view
     
-    # Base smoothing speed (optimized for ultra-smooth movement)
-    base_smoothing_speed = 3.0  # Much lower for ultra-smooth movement
+    # Base smoothing speed (optimized for cinematic smoothness)
+    base_smoothing_speed = 2.5  # Lower for ultra-smooth cinematic movement
     
     # Adaptive smoothing based on speed - ensure perfect smoothness
     if current_speed < 0.01:  # Very slow speeds
-        smoothing_speed = 1.5  # Maximum smoothing for perfect elegance
+        smoothing_speed = 1.2  # Maximum smoothing for perfect elegance
     elif current_speed < 0.05:  # Slow speeds
-        smoothing_speed = 2.0  # High smoothing for smoothness
+        smoothing_speed = 1.8  # High smoothing for smoothness
     else:  # Normal to fast speeds
-        smoothing_speed = base_smoothing_speed + (current_speed * 0.3)  # Gradual increase
+        smoothing_speed = base_smoothing_speed + (current_speed * 0.2)  # Gradual increase
     
     # Calculate smoothing factor with ultra-smooth interpolation
     alpha = 1.0 - math.exp(-smoothing_speed * dt)
@@ -719,10 +745,10 @@ def handle_keyboard(key):
     global smoothing_speed
     
     if key == K_w:
-        target_speed = min(0.25, target_speed + 0.02)  # Ultra-fast speed increase
+        target_speed = min(0.30, target_speed + 0.025)  # Ultra-fast speed increase
         debug_print("Target speed increased to:", target_speed)
     elif key == K_s:
-        target_speed = max(0.0, target_speed - 0.02)  # Ultra-fast speed decrease
+        target_speed = max(0.0, target_speed - 0.025)  # Ultra-fast speed decrease
         debug_print("Target speed decreased to:", target_speed)
     elif key == K_SPACE:
         paused = not paused
