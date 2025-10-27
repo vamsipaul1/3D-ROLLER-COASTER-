@@ -34,18 +34,18 @@ def apply_camera(mode, pos, forward, up=None, follow_distance=2.0, height_offset
         up = np.array([0.0, 1.0, 0.0])
     up = normalize(up)
     
-    if mode == 0:  # Third-person follow camera - ULTRA-ELEGANT FOLLOWING
-        # Position camera behind and above the cart with elegant positioning
+    if mode == 0:  # Third-person follow camera - SMOOTH CINEMATIC FOLLOWING
+        # Position camera behind and above the cart with smooth following
         eye = pos - forward * follow_distance + up * height_offset
         
-        # Look ahead with elegant anticipation
-        center = pos + forward * (lookahead * 1.5) + up * 0.2  # Look further ahead and slightly up
+        # Look ahead with smooth anticipation - focus on the vehicle
+        center = pos + forward * (lookahead * 0.5) + up * 0.1  # Look closer to vehicle for better following
         
-        # Add subtle camera smoothing for elegance
+        # Add very subtle camera smoothing for cinematic feel
         import math
         import time
-        # Very gentle camera sway for elegance
-        sway = math.sin(time.time() * 3.0) * 0.003  # Ultra-subtle sway
+        # Ultra-subtle camera sway for cinematic elegance
+        sway = math.sin(time.time() * 2.0) * 0.001  # Very subtle sway
         eye = eye + np.cross(forward, up) * sway
     else:  # First-person camera - ULTRA-ELEGANT DRIVER VIEW
         # Position camera at realistic driver's eye level with slight forward offset

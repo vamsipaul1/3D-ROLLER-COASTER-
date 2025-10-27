@@ -236,36 +236,41 @@ camera_mode = 0  # 0 = third-person, 1 = first-person
 show_track = True
 cart_detail = False
 
-# Elegant smooth movement variables
-vehicle_pos = np.array([0.0, 0.0, 0.0])
-vehicle_forward = np.array([1.0, 0.0, 0.0])
-vehicle_up = np.array([0.0, 1.0, 0.0])
+# Initialize vehicle at the START of the track (t=0)
+initial_track_pos = np.array(get_point(control_points, 0.0), dtype=float)
+initial_track_forward = get_tangent(control_points, 0.0)
+initial_track_up = get_normal(control_points, 0.0)
+
+# Elegant smooth movement variables - START ON TRACK
+vehicle_pos = initial_track_pos.copy()
+vehicle_forward = initial_track_forward.copy()
+vehicle_up = initial_track_up.copy()
 velocity = np.array([0.0, 0.0, 0.0])
 acceleration = 0.0
 
-# Smooth animation variables
-smooth_pos = np.array([0.0, 0.0, 0.0])
-smooth_forward = np.array([1.0, 0.0, 0.0])
-smooth_up = np.array([0.0, 1.0, 0.0])
+# Smooth animation variables - START ON TRACK
+smooth_pos = initial_track_pos.copy()
+smooth_forward = initial_track_forward.copy()
+smooth_up = initial_track_up.copy()
 interpolation_factor = 0.0
 target_t = 0.0
-current_pos = np.array([0.0, 0.0, 0.0])
-current_forward = np.array([1.0, 0.0, 0.0])
-current_up = np.array([0.0, 1.0, 0.0])
+current_pos = initial_track_pos.copy()
+current_forward = initial_track_forward.copy()
+current_up = initial_track_up.copy()
 
 # Exponential smoothing speed (larger = snappier, smaller = smoother)
 # Tweak this to taste (default 12.0)
 smoothing_speed = 12.0
-# Initialize smoothing pose (start at vehicle pose)
-smooth_pos = np.array(vehicle_pos, dtype=float)
-smooth_forward = np.array(vehicle_forward, dtype=float)
-smooth_up = np.array(vehicle_up, dtype=float)
+# Initialize smoothing pose (start at track position)
+smooth_pos = initial_track_pos.copy()
+smooth_forward = initial_track_forward.copy()
+smooth_up = initial_track_up.copy()
 
-# Camera parameters
-follow_distance = 3.0
-height_offset = 2.0
-lookahead = 1.5  # Increased for better first-person view
-driver_height = 0.3  # Increased for more realistic driver height
+# Camera parameters - OPTIMIZED FOR SMOOTH FOLLOWING
+follow_distance = 4.0  # Increased for better following distance
+height_offset = 2.5   # Increased for better overview
+lookahead = 1.0       # Reduced for closer following
+driver_height = 0.3   # Driver height
 
 def debug_print(*args):
     """Print debug information if DEBUG is enabled."""
@@ -603,24 +608,24 @@ def display():
     desired_forward = get_tangent(control_points, t_param)
     desired_up = get_normal(control_points, t_param)
 
-    # ULTRA-ELEGANT ADAPTIVE SMOOTHING SYSTEM
-    # Provides perfect fluidity at all speeds - especially slow speeds
+    # PERFECT TRACK FOLLOWING SYSTEM
+    # Ensures vehicle stays exactly on track with smooth movement
     
-    # Base smoothing speed (very smooth for elegance)
-    base_smoothing_speed = 4.0  # Much lower for ultra-smooth movement
+    # Base smoothing speed (optimized for track following)
+    base_smoothing_speed = 6.0  # Balanced for smooth track following
     
-    # Adaptive smoothing based on speed and movement
+    # Adaptive smoothing based on speed - ensure perfect track following
     if current_speed < 0.01:  # Very slow speeds
-        smoothing_speed = 2.0  # Maximum smoothing for perfect elegance
+        smoothing_speed = 3.0  # High smoothing for perfect track following
     elif current_speed < 0.05:  # Slow speeds
-        smoothing_speed = 3.0  # High smoothing for smoothness
+        smoothing_speed = 4.0  # Good smoothing for track following
     else:  # Normal to fast speeds
-        smoothing_speed = base_smoothing_speed + (current_speed * 1.0)  # Gradual increase
+        smoothing_speed = base_smoothing_speed + (current_speed * 0.5)  # Gradual increase
     
-    # Calculate smoothing factor with ultra-smooth interpolation
+    # Calculate smoothing factor with track-perfect interpolation
     alpha = 1.0 - math.exp(-smoothing_speed * dt)
     
-    # Apply ultra-smooth position interpolation
+    # Apply smooth position interpolation - STAY ON TRACK
     smooth_pos = smooth_pos + (desired_pos - smooth_pos) * alpha
 
     # ULTRA-ELEGANT orientation smoothing with advanced interpolation
