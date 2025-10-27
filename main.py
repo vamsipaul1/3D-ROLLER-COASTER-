@@ -20,7 +20,7 @@ from OpenGL.GL import *
 from OpenGL.GLU import *
 
 # Configuration
-DEBUG = True  # Enable debug for troubleshooting
+DEBUG = False  # Disable debug for clean output
 WIN_WIDTH = 1024
 WIN_HEIGHT = 768
 
@@ -227,9 +227,9 @@ def draw_roller_coaster_vehicle(pos, forward, up=None, size=0.2):
 
 # Animation and control globals
 t_param = 0.0
-base_speed = 0.05  # Increased base speed for visible movement
-current_speed = 0.05  # Increased current speed for visible movement
-target_speed = 0.05  # Increased target speed for visible movement
+base_speed = 0.10  # Much higher speed for immediate visible movement
+current_speed = 0.10  # Much higher current speed for immediate visible movement
+target_speed = 0.10  # Much higher target speed for immediate visible movement
 paused = False
 last_time = None
 camera_mode = 0  # 0 = third-person, 1 = first-person
@@ -721,8 +721,8 @@ def display():
     if show_track:
         draw_track(control_points)
     
-    # Draw roller coaster vehicle with smooth position
-    draw_roller_coaster_vehicle(smooth_pos, smooth_forward, smooth_up, size=0.25)
+    # Draw roller coaster vehicle with DIRECT position (no smoothing for immediate movement)
+    draw_roller_coaster_vehicle(desired_pos, desired_forward, desired_up, size=0.25)
     
     # Draw speed indicator
     draw_speed_indicator()
