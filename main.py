@@ -264,8 +264,8 @@ smooth_up = np.array(vehicle_up, dtype=float)
 # Camera parameters
 follow_distance = 3.0
 height_offset = 2.0
-lookahead = 1.0
-driver_height = 0.2
+lookahead = 1.5  # Increased for better first-person view
+driver_height = 0.3  # Increased for more realistic driver height
 
 def debug_print(*args):
     """Print debug information if DEBUG is enabled."""
@@ -588,12 +588,12 @@ def display():
         dt = min(dt, 1 / 30.0)  # Cap dt to avoid large teleport jumps
     last_time = now
 
-    # Continuous time-based parameter update with smooth speed
+    # Continuous time-based parameter update with ultra-smooth speed
     if not paused:
-        # Smooth speed acceleration/deceleration
+        # Ultra-smooth speed acceleration/deceleration (much more gradual)
         speed_diff = target_speed - current_speed
-        current_speed += speed_diff * 3.0 * dt  # Smooth acceleration factor
-        current_speed = max(0.0, min(current_speed, 0.15))  # Clamp speed
+        current_speed += speed_diff * 1.5 * dt  # Gentler acceleration factor
+        current_speed = max(0.0, min(current_speed, 0.12))  # Clamp speed
         
         # Advance parameter continuously (frame-rate independent)
         t_param = (t_param + current_speed * dt) % 1.0
@@ -606,7 +606,13 @@ def display():
     # Exponential smoothing (frame-rate independent low-pass filter)
     # Smoothing speed controls how quickly the rendered pose follows the desired pose.
     # Larger values = snappier (less smoothing). Typical range: 5.0 - 20.0
-    smoothing_speed = 12.0
+    # Use more smoothing for ultra-smooth movement
+    base_smoothing_speed = 8.0  # Base smoothing speed
+    
+    # Adjust smoothing based on speed - faster speeds need more smoothing
+    speed_factor = 1.0 + (current_speed * 2.0)  # More smoothing at higher speeds
+    smoothing_speed = base_smoothing_speed / speed_factor  # Reduce smoothing speed for more smoothing
+    
     alpha = 1.0 - math.exp(-smoothing_speed * dt)
 
     # Smooth position using exponential moving toward target
@@ -669,10 +675,10 @@ def handle_keyboard(key):
     global smoothing_speed
     
     if key == K_w:
-        target_speed = min(0.15, target_speed + 0.01)
+        target_speed = min(0.12, target_speed + 0.005)  # Much smaller increments
         debug_print("Target speed increased to:", target_speed)
     elif key == K_s:
-        target_speed = max(0.0, target_speed - 0.01)
+        target_speed = max(0.0, target_speed - 0.005)  # Much smaller increments
         debug_print("Target speed decreased to:", target_speed)
     elif key == K_SPACE:
         paused = not paused

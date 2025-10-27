@@ -38,10 +38,19 @@ def apply_camera(mode, pos, forward, up=None, follow_distance=2.0, height_offset
         # Position camera behind and above the cart
         eye = pos - forward * follow_distance + up * height_offset
         center = pos + forward * lookahead
-    else:  # First-person camera
-        # Position camera at driver's eye level
-        eye = pos + up * driver_height
-        center = pos + forward * lookahead
+    else:  # First-person camera - REALISTIC DRIVER VIEW
+        # Position camera at realistic driver's eye level with slight forward offset
+        eye = pos + up * driver_height + forward * 0.1  # Slight forward offset for realism
+        
+        # Look ahead with realistic anticipation (further ahead for better experience)
+        center = pos + forward * (lookahead * 2.0) + up * 0.1  # Look further ahead and slightly up
+        
+        # Add subtle head movement simulation for realism
+        import math
+        import time
+        # Gentle head bob based on speed (subtle)
+        head_bob = math.sin(time.time() * 8.0) * 0.02  # Very subtle head movement
+        eye = eye + up * head_bob
     
     # Apply the camera transformation
     gluLookAt(
@@ -78,5 +87,6 @@ def get_camera_position(mode, pos, forward, up=None, follow_distance=2.0, height
         return pos - forward * follow_distance + up * height_offset
     else:  # First-person camera
         return pos + up * driver_height
+
 
 
