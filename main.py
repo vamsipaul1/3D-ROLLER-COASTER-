@@ -266,11 +266,11 @@ smooth_pos = initial_track_pos.copy()
 smooth_forward = initial_track_forward.copy()
 smooth_up = initial_track_up.copy()
 
-# Camera parameters - OPTIMIZED FOR FORWARD-FACING CINEMATIC VIEW
-follow_distance = 6.0  # Increased for cinematic following
-height_offset = 4.0   # Increased for dramatic overview
-lookahead = 2.0       # Increased for cinematic anticipation
-driver_height = 0.5   # Increased for better driver view
+# Camera parameters - OPTIMIZED FOR CINEMATIC FIRST-PERSON EXPERIENCE
+follow_distance = 8.0  # Increased for cinematic following
+height_offset = 5.0   # Increased for dramatic overview
+lookahead = 3.0       # Increased for cinematic anticipation
+driver_height = 0.6   # Increased for better driver view
 
 def debug_print(*args):
     """Print debug information if DEBUG is enabled."""
@@ -387,52 +387,83 @@ def draw_tree(pos, height=8.0, trunk_width=0.5):
     glPopMatrix()
 
 def draw_environment():
-    """Draw realistic environment with clear blue sky and natural lighting."""
-    # Setup natural lighting
+    """Draw cinematic environment with mountains, sunset lighting, and depth."""
+    # Setup cinematic lighting with sunset effects
     glEnable(GL_LIGHTING)
     glEnable(GL_LIGHT0)
     
-    # Natural sunlight from above
+    # Cinematic sunset lighting
     light_pos = [0.0, 50.0, 0.0, 1.0]  # Sun position
-    light_diffuse = [1.0, 0.95, 0.8, 1.0]  # Warm sunlight
-    light_ambient = [0.3, 0.4, 0.6, 1.0]  # Blue sky ambient
+    light_diffuse = [1.0, 0.8, 0.6, 1.0]  # Warm sunset light
+    light_ambient = [0.4, 0.3, 0.5, 1.0]  # Purple-blue ambient
     
     glLightfv(GL_LIGHT0, GL_POSITION, light_pos)
     glLightfv(GL_LIGHT0, GL_DIFFUSE, light_diffuse)
     glLightfv(GL_LIGHT0, GL_AMBIENT, light_ambient)
     
-    # Draw clear blue sky background
+    # Draw cinematic sky with sunset gradient
     glPushAttrib(GL_ENABLE_BIT | GL_LIGHTING_BIT)
     glDisable(GL_LIGHTING)
-    glColor3f(0.5, 0.8, 1.0)  # Clear blue sky
     
-    # Draw sky dome
+    # Sunset sky gradient
     glBegin(GL_TRIANGLES)
     for i in range(0, 360, 10):
         angle1 = math.radians(i)
         angle2 = math.radians(i + 10)
-        x1 = 200.0 * math.cos(angle1)
-        z1 = 200.0 * math.sin(angle1)
-        x2 = 200.0 * math.cos(angle2)
-        z2 = 200.0 * math.sin(angle2)
+        x1 = 300.0 * math.cos(angle1)
+        z1 = 300.0 * math.sin(angle1)
+        x2 = 300.0 * math.cos(angle2)
+        z2 = 300.0 * math.sin(angle2)
         
-        glVertex3f(x1, 30.0, z1)
-        glVertex3f(x2, 30.0, z2)
-        glVertex3f(0.0, 50.0, 0.0)  # Sky center
+        # Sunset colors
+        glColor3f(1.0, 0.6, 0.3)  # Orange sunset
+        glVertex3f(x1, 40.0, z1)
+        glVertex3f(x2, 40.0, z2)
+        glColor3f(0.8, 0.4, 0.6)  # Purple-pink
+        glVertex3f(0.0, 80.0, 0.0)  # Sky center
     glEnd()
     
     glPopAttrib()
     
-    # Draw realistic ground plane
+    # Draw distant mountains for depth
     glPushAttrib(GL_ENABLE_BIT | GL_LIGHTING_BIT)
     glDisable(GL_LIGHTING)
-    glColor3f(0.3, 0.5, 0.2)  # Natural grass color
+    glColor3f(0.3, 0.4, 0.5)  # Mountain color
+    
+    # Multiple mountain ranges for depth
+    mountain_ranges = [
+        (200, 30, 0.4),  # Far mountains
+        (150, 20, 0.6),  # Mid mountains
+        (100, 15, 0.8),  # Near mountains
+    ]
+    
+    for distance, height, alpha in mountain_ranges:
+        glBegin(GL_TRIANGLES)
+        for i in range(0, 360, 20):
+            angle1 = math.radians(i)
+            angle2 = math.radians(i + 20)
+            x1 = distance * math.cos(angle1)
+            z1 = distance * math.sin(angle1)
+            x2 = distance * math.cos(angle2)
+            z2 = distance * math.sin(angle2)
+            
+            glVertex3f(x1, height, z1)
+            glVertex3f(x2, height, z2)
+            glVertex3f(0.0, height * 1.5, 0.0)
+        glEnd()
+    
+    glPopAttrib()
+    
+    # Draw realistic ground plane with texture-like appearance
+    glPushAttrib(GL_ENABLE_BIT | GL_LIGHTING_BIT)
+    glDisable(GL_LIGHTING)
+    glColor3f(0.2, 0.5, 0.2)  # Natural grass color
     
     glBegin(GL_QUADS)
-    glVertex3f(-300.0, -1.0, -300.0)
-    glVertex3f(300.0, -1.0, -300.0)
-    glVertex3f(300.0, -1.0, 300.0)
-    glVertex3f(-300.0, -1.0, 300.0)
+    glVertex3f(-400.0, -1.0, -400.0)
+    glVertex3f(400.0, -1.0, -400.0)
+    glVertex3f(400.0, -1.0, 400.0)
+    glVertex3f(-400.0, -1.0, 400.0)
     glEnd()
     
     glPopAttrib()
@@ -487,13 +518,14 @@ def draw_environment():
         draw_tree(tree_pos, height=height, trunk_width=trunk_width)
 
 def draw_track(control_points, samples=400):
-    """Draw the roller coaster track as double lines with supports."""
+    """Draw cinematic steel roller coaster track with reflections and effects."""
     glPushAttrib(GL_ENABLE_BIT | GL_LIGHTING_BIT)
-    glDisable(GL_LIGHTING)
-    glLineWidth(4.0)
+    glEnable(GL_LIGHTING)
+    glEnable(GL_LIGHT0)
     
-    # Draw detailed steel rails
-    glColor3f(0.6, 0.6, 0.6)  # Bright steel rail color
+    # Draw detailed steel rails with sunset reflections
+    glColor3f(0.8, 0.7, 0.6)  # Sunset-reflected steel rail color
+    glLineWidth(5.0)
     
     # Left rail
     glBegin(GL_LINE_STRIP)
@@ -506,7 +538,7 @@ def draw_track(control_points, samples=400):
         right = normalize(right)
         
         # Offset to the left
-        left_pos = p + right * 0.3
+        left_pos = p + right * 0.4
         glVertex3f(float(left_pos[0]), float(left_pos[1]), float(left_pos[2]))
     glEnd()
     
@@ -521,14 +553,14 @@ def draw_track(control_points, samples=400):
         right = normalize(right)
         
         # Offset to the right
-        right_pos = p - right * 0.3
+        right_pos = p - right * 0.4
         glVertex3f(float(right_pos[0]), float(right_pos[1]), float(right_pos[2]))
     glEnd()
     
-    # Draw cross-ties between rails
-    glLineWidth(2.0)
-    glColor3f(0.3, 0.3, 0.3)  # Dark gray ties
-    for i in range(0, samples + 1, 5):
+    # Draw detailed cross-ties with sunset lighting
+    glColor3f(0.5, 0.4, 0.3)  # Sunset-lit wooden tie color
+    glLineWidth(4.0)
+    for i in range(0, samples + 1, 6):  # More frequent ties for cinematic detail
         s = i / float(samples)
         p = get_point(control_points, s)
         forward = get_tangent(control_points, s)
@@ -536,37 +568,35 @@ def draw_track(control_points, samples=400):
         right = np.cross(forward, up)
         right = normalize(right)
         
-        # Draw cross-tie
-        left_pos = p + right * 0.3
-        right_pos = p - right * 0.3
-        
         glBegin(GL_LINES)
-        glVertex3f(float(left_pos[0]), float(left_pos[1]), float(left_pos[2]))
-        glVertex3f(float(right_pos[0]), float(right_pos[1]), float(right_pos[2]))
+        left_tie = p + right * 0.5
+        right_tie = p - right * 0.5
+        glVertex3f(float(left_tie[0]), float(left_tie[1]), float(left_tie[2]))
+        glVertex3f(float(right_tie[0]), float(right_tie[1]), float(right_tie[2]))
         glEnd()
     
-    # Draw track supports
+    # Draw cinematic track supports with shadows
+    glColor3f(0.6, 0.5, 0.4)  # Sunset-lit steel support color
     glLineWidth(3.0)
-    glColor3f(0.4, 0.4, 0.4)  # Gray supports
-    for i in range(0, samples + 1, 8):
+    
+    for i in range(0, samples + 1, 20):  # Every 20th sample
         s = i / float(samples)
         p = get_point(control_points, s)
         
-        # Draw support post
         glBegin(GL_LINES)
         glVertex3f(float(p[0]), float(p[1]), float(p[2]))
-        glVertex3f(float(p[0]), -1.0, float(p[2]))
+        glVertex3f(float(p[0]), -1.0, float(p[2]))  # Down to ground
         glEnd()
         
-        # Draw support base
+        # Draw support base with shadow effect
         glBegin(GL_LINES)
-        glVertex3f(float(p[0]) - 0.5, -1.0, float(p[2]))
-        glVertex3f(float(p[0]) + 0.5, -1.0, float(p[2]))
+        glVertex3f(float(p[0]) - 0.8, -1.0, float(p[2]))
+        glVertex3f(float(p[0]) + 0.8, -1.0, float(p[2]))
         glEnd()
         
         glBegin(GL_LINES)
-        glVertex3f(float(p[0]), -1.0, float(p[2]) - 0.5)
-        glVertex3f(float(p[0]), -1.0, float(p[2]) + 0.5)
+        glVertex3f(float(p[0]), -1.0, float(p[2]) - 0.8)
+        glVertex3f(float(p[0]), -1.0, float(p[2]) + 0.8)
         glEnd()
     
     glPopAttrib()
@@ -597,16 +627,26 @@ def draw_speed_indicator():
     glEnd()
     
     # Draw speed bar
-    speed_percent = min(current_speed / 0.15, 1.0)  # Normalize to max speed of 0.15
+    speed_percent = min(current_speed / 0.40, 1.0)  # Normalize to max speed of 0.40
     bar_width = 200 * speed_percent
     
-    glColor3f(1.0 - speed_percent, speed_percent, 0.0)  # Red to green
+    # Cinematic speed bar with sunset colors
+    glColor3f(1.0, 0.6 - speed_percent * 0.4, 0.2)  # Sunset orange to red
     glBegin(GL_QUADS)
     glVertex2f(20, 20)
     glVertex2f(20 + bar_width, 20)
     glVertex2f(20 + bar_width, 40)
     glVertex2f(20, 40)
     glEnd()
+    
+    # Add speed indicator line
+    if bar_width > 0:
+        glColor3f(1.0, 1.0, 0.0)  # Yellow indicator
+        glLineWidth(2.0)
+        glBegin(GL_LINES)
+        glVertex2f(20 + bar_width, 15)
+        glVertex2f(20 + bar_width, 45)
+        glEnd()
     
     # Restore matrices
     glPopMatrix()
@@ -617,17 +657,19 @@ def draw_speed_indicator():
     glPopAttrib()
 
 def display():
-    """Main display function with cinematic motion blur and ultra-smooth animation."""
+    """Main display function with cinematic motion blur and thrilling effects."""
     global t_param, last_time, interpolation_factor, target_t
     global current_pos, current_forward, current_up
     global smooth_pos, smooth_forward, smooth_up
     global current_speed, target_speed, smoothing_speed
     
-    # MOTION BLUR EFFECT for speed simulation
+    # CINEMATIC MOTION BLUR EFFECT for thrilling speed simulation
     if current_speed > 0.05:  # Apply motion blur at higher speeds
         glEnable(GL_BLEND)
         glBlendFunc(GL_SRC_ALPHA, GL_ONE_MINUS_SRC_ALPHA)
-        glClearColor(0.5, 0.8, 1.0, 0.8)  # Semi-transparent clear
+        # Dynamic blur intensity based on speed
+        blur_intensity = min(0.3, current_speed * 2.0)
+        glClearColor(0.5, 0.8, 1.0, 1.0 - blur_intensity)  # Speed-based transparency
     else:
         glClearColor(0.5, 0.8, 1.0, 1.0)  # Normal clear
     

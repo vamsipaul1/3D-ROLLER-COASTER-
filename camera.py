@@ -34,40 +34,47 @@ def apply_camera(mode, pos, forward, up=None, follow_distance=2.0, height_offset
         up = np.array([0.0, 1.0, 0.0])
     up = normalize(up)
     
-    if mode == 0:  # Forward-facing camera - REALISTIC ROLLER COASTER VIEW
-        # Position camera at driver's eye level looking forward
-        eye = pos + up * driver_height + forward * 0.2  # Slightly forward for realistic view
-        
-        # Look forward along the track with cinematic anticipation
-        center = pos + forward * (lookahead * 3.0) + up * 0.1  # Look far ahead for cinematic feel
-        
-        # Add ultra-subtle camera smoothing for realistic movement
-        import math
-        import time
-        # Very subtle head movement for realism
-        head_bob = math.sin(time.time() * 4.0) * 0.005  # Subtle head movement
-        eye = eye + up * head_bob
-        
-        # Add subtle camera sway for realistic vehicle movement
-        sway = math.sin(time.time() * 2.0) * 0.002  # Very subtle sway
-        eye = eye + np.cross(forward, up) * sway
-    else:  # First-person camera - ULTRA-ELEGANT DRIVER VIEW
-        # Position camera at realistic driver's eye level with slight forward offset
-        eye = pos + up * driver_height + forward * 0.15  # Slightly more forward offset
-        
-        # Look ahead with realistic anticipation (further ahead for better experience)
-        center = pos + forward * (lookahead * 2.5) + up * 0.15  # Look further ahead and slightly up
-        
-        # Add ultra-subtle head movement simulation for elegance
-        import math
-        import time
-        # Very gentle head bob based on speed (ultra-subtle for elegance)
-        head_bob = math.sin(time.time() * 6.0) * 0.01  # Even more subtle head movement
-        eye = eye + up * head_bob
-        
-        # Add subtle camera sway for realism (very gentle)
-        sway = math.sin(time.time() * 4.0) * 0.005  # Very subtle sway
-        eye = eye + np.cross(forward, up) * sway
+    # NOTE: mode==0 -> third-person follow; mode==1 -> first-person driver
+    if mode == 0:
+        # Third-person follow camera: behind and above the cart
+        desired_eye = pos - forward * follow_distance + up * height_offset
+        desired_center = pos + forward * lookahead + up * 0.1
+        # subtle cinematic motion
+        import math, time
+        bob = math.sin(time.time() * 1.5) * 0.003
+        sway = math.sin(time.time() * 1.0) * 0.002
+        desired_eye = desired_eye + up * bob + np.cross(forward, up) * sway
+    else:
+        # First-person driver camera
+        desired_eye = pos + up * driver_height + forward * 0.15
+        desired_center = pos + forward * (lookahead * 2.0) + up * 0.12
+        import math, time
+        bob = math.sin(time.time() * 4.0) * 0.004
+        sway = math.sin(time.time() * 2.0) * 0.003
+        desired_eye = desired_eye + up * bob + np.cross(forward, up) * sway
+
+    # Smooth camera over time using module-level state so camera movement is animated
+    import time, math
+    now = time.time()
+    if not hasattr(apply_camera, "_last_time"):
+        apply_camera._last_time = now
+    if not hasattr(apply_camera, "_smooth_eye"):
+        apply_camera._smooth_eye = np.array(desired_eye, dtype=float)
+    if not hasattr(apply_camera, "_smooth_center"):
+        apply_camera._smooth_center = np.array(desired_center, dtype=float)
+
+    dt = now - apply_camera._last_time if apply_camera._last_time is not None else 1/60.0
+    dt = max(1e-6, min(dt, 0.1))
+    apply_camera._last_time = now
+
+    cam_smooth_speed = getattr(apply_camera, "_cam_smooth_speed", 6.0)
+    alpha = 1.0 - math.exp(-cam_smooth_speed * dt)
+
+    apply_camera._smooth_eye = apply_camera._smooth_eye + (np.array(desired_eye, dtype=float) - apply_camera._smooth_eye) * alpha
+    apply_camera._smooth_center = apply_camera._smooth_center + (np.array(desired_center, dtype=float) - apply_camera._smooth_center) * alpha
+
+    eye = apply_camera._smooth_eye
+    center = apply_camera._smooth_center
     
     # Apply the camera transformation
     gluLookAt(
