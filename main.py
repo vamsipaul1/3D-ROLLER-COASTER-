@@ -1,0 +1,542 @@
+"""
+main.py
+Author: AI assistant
+Purpose: Entry point for Intermediate Submission 2 - Roller Coaster Simulation
+"""
+
+import sys
+import time
+import numpy as np
+import math
+import pygame
+from pygame.locals import *
+
+# Import our modules
+from curve import get_point, get_tangent, get_normal, control_points
+from camera import apply_camera
+
+# OpenGL imports
+from OpenGL.GL import *
+from OpenGL.GLU import *
+
+# Configuration
+DEBUG = False
+WIN_WIDTH = 1024
+WIN_HEIGHT = 768
+
+# Cart rendering functions (GLUT-free)
+def normalize(v):
+    """Normalize a vector to unit length."""
+    v = np.array(v, dtype=float)
+    n = np.linalg.norm(v)
+    return v / n if n != 0 else v
+
+def draw_cube(size):
+    """Draw a cube using pure OpenGL calls (no GLUT)."""
+    s = size / 2.0
+    
+    # Define the 8 vertices of the cube
+    vertices = [
+        [-s, -s, -s], [s, -s, -s], [s, s, -s], [-s, s, -s],  # Bottom face
+        [-s, -s, s], [s, -s, s], [s, s, s], [-s, s, s]       # Top face
+    ]
+    
+    # Define the 6 faces of the cube (using vertex indices)
+    faces = [
+        [0, 1, 2, 3],  # Bottom
+        [4, 7, 6, 5],  # Top
+        [0, 4, 5, 1],  # Front
+        [2, 6, 7, 3],  # Back
+        [0, 3, 7, 4],  # Left
+        [1, 5, 6, 2]   # Right
+    ]
+    
+    # Draw the cube
+    glBegin(GL_QUADS)
+    for face in faces:
+        for vertex_index in face:
+            glVertex3fv(vertices[vertex_index])
+    glEnd()
+
+def draw_sphere(radius, slices=8, stacks=8):
+    """Draw a sphere using pure OpenGL calls (no GLUT)."""
+    # Simple sphere approximation using triangles
+    glBegin(GL_TRIANGLES)
+    
+    for i in range(stacks):
+        lat0 = np.pi * (-0.5 + float(i) / stacks)
+        z0 = np.sin(lat0)
+        zr0 = np.cos(lat0)
+        
+        lat1 = np.pi * (-0.5 + float(i + 1) / stacks)
+        z1 = np.sin(lat1)
+        zr1 = np.cos(lat1)
+        
+        for j in range(slices):
+            lng = 2 * np.pi * float(j) / slices
+            x = np.cos(lng)
+            y = np.sin(lng)
+            
+            # First triangle
+            glNormal3f(x * zr0, y * zr0, z0)
+            glVertex3f(radius * x * zr0, radius * y * zr0, radius * z0)
+            
+            glNormal3f(x * zr1, y * zr1, z1)
+            glVertex3f(radius * x * zr1, radius * y * zr1, radius * z1)
+            
+            lng = 2 * np.pi * float(j + 1) / slices
+            x = np.cos(lng)
+            y = np.sin(lng)
+            
+            glNormal3f(x * zr1, y * zr1, z1)
+            glVertex3f(radius * x * zr1, radius * y * zr1, radius * z1)
+            
+            # Second triangle
+            glNormal3f(x * zr0, y * zr0, z0)
+            glVertex3f(radius * x * zr0, radius * y * zr0, radius * z0)
+            
+            glNormal3f(x * zr1, y * zr1, z1)
+            glVertex3f(radius * x * zr1, radius * y * zr1, radius * z1)
+            
+            lng = 2 * np.pi * float(j + 1) / slices
+            x = np.cos(lng)
+            y = np.sin(lng)
+            
+            glNormal3f(x * zr0, y * zr0, z0)
+            glVertex3f(radius * x * zr0, radius * y * zr0, radius * z0)
+    
+    glEnd()
+
+def draw_roller_coaster_vehicle(pos, forward, up=None, size=0.2):
+    """
+    Draws a detailed roller coaster vehicle with proper structure.
+    
+    Args:
+        pos: 3D position tuple/list
+        forward: 3D forward vector
+        up: 3D up vector (defaults to world up)
+        size: base vehicle size
+    """
+    pos = np.array(pos, dtype=float)
+    forward = normalize(forward)
+    
+    if up is None:
+        up = np.array([0.0, 1.0, 0.0])
+    up = normalize(up)
+    
+    # Compute right vector using cross product
+    right = np.cross(forward, up)
+    right = normalize(right)
+    
+    # Recompute up vector to ensure orthogonality
+    up = np.cross(right, forward)
+    up = normalize(up)
+    
+    # Build rotation matrix (column-major for OpenGL)
+    rotation_matrix = np.array([
+        [right[0], up[0], forward[0], 0],
+        [right[1], up[1], forward[1], 0],
+        [right[2], up[2], forward[2], 0],
+        [0, 0, 0, 1]
+    ], dtype=float)
+    
+    # Apply transformation
+    glPushMatrix()
+    glTranslatef(float(pos[0]), float(pos[1]), float(pos[2]))
+    glMultMatrixf(rotation_matrix.T.flatten().tolist())
+    
+    # Main vehicle body (larger and more detailed)
+    glColor3f(0.8, 0.2, 0.2)  # Red body
+    draw_cube(size * 1.2)  # Slightly larger body
+    
+    # Vehicle roof
+    glPushMatrix()
+    glTranslatef(0, size * 0.6, 0)
+    glColor3f(0.6, 0.1, 0.1)  # Darker red roof
+    draw_cube(size * 0.8)
+    glPopMatrix()
+    
+    # Wheels (4 wheels)
+    wheel_size = size * 0.25
+    wheel_offset_x = size * 0.7
+    wheel_offset_y = -size * 0.7
+    wheel_offset_z = size * 0.4
+    
+    glColor3f(0.2, 0.2, 0.2)  # Dark gray wheels
+    
+    # Front wheels
+    glPushMatrix()
+    glTranslatef(wheel_offset_x, wheel_offset_y, wheel_offset_z)
+    draw_sphere(wheel_size, 8, 8)
+    glPopMatrix()
+    
+    glPushMatrix()
+    glTranslatef(wheel_offset_x, wheel_offset_y, -wheel_offset_z)
+    draw_sphere(wheel_size, 8, 8)
+    glPopMatrix()
+    
+    # Rear wheels
+    glPushMatrix()
+    glTranslatef(-wheel_offset_x, wheel_offset_y, wheel_offset_z)
+    draw_sphere(wheel_size, 8, 8)
+    glPopMatrix()
+    
+    glPushMatrix()
+    glTranslatef(-wheel_offset_x, wheel_offset_y, -wheel_offset_z)
+    draw_sphere(wheel_size, 8, 8)
+    glPopMatrix()
+    
+    # Safety bars
+    glColor3f(0.3, 0.3, 0.3)  # Gray safety bars
+    bar_height = size * 0.8
+    bar_width = size * 0.6
+    
+    # Front safety bar
+    glPushMatrix()
+    glTranslatef(0, bar_height, 0)
+    glScalef(bar_width, 0.1, 0.1)
+    draw_cube(1.0)
+    glPopMatrix()
+    
+    # Side safety bars
+    glPushMatrix()
+    glTranslatef(bar_width/2, bar_height/2, 0)
+    glScalef(0.1, bar_height, 0.1)
+    draw_cube(1.0)
+    glPopMatrix()
+    
+    glPushMatrix()
+    glTranslatef(-bar_width/2, bar_height/2, 0)
+    glScalef(0.1, bar_height, 0.1)
+    draw_cube(1.0)
+    glPopMatrix()
+    
+    # Headlights
+    glColor3f(1.0, 1.0, 0.8)  # Yellow headlights
+    glPushMatrix()
+    glTranslatef(size * 0.6, 0, size * 0.2)
+    draw_sphere(size * 0.1, 6, 6)
+    glPopMatrix()
+    
+    glPushMatrix()
+    glTranslatef(size * 0.6, 0, -size * 0.2)
+    draw_sphere(size * 0.1, 6, 6)
+    glPopMatrix()
+    
+    glPopMatrix()
+
+# Animation and control globals
+t_param = 0.0
+speed = 0.06
+paused = False
+last_time = None
+camera_mode = 0  # 0 = third-person, 1 = first-person
+show_track = True
+cart_detail = False
+
+# Camera parameters
+follow_distance = 2.0
+height_offset = 1.0
+lookahead = 0.5
+driver_height = 0.2
+
+def debug_print(*args):
+    """Print debug information if DEBUG is enabled."""
+    if DEBUG:
+        print(*args)
+
+def init_gl():
+    """Initialize OpenGL settings."""
+    glEnable(GL_DEPTH_TEST)
+    glClearColor(0.5, 0.7, 1.0, 1.0)  # Sky blue background
+    glEnable(GL_CULL_FACE)
+    glCullFace(GL_BACK)
+    
+    # Enable lighting for better 3D appearance
+    glEnable(GL_LIGHTING)
+    glEnable(GL_LIGHT0)
+    
+    # Set up light properties
+    light_pos = [10.0, 10.0, 10.0, 1.0]
+    light_ambient = [0.3, 0.3, 0.3, 1.0]
+    light_diffuse = [0.8, 0.8, 0.8, 1.0]
+    light_specular = [1.0, 1.0, 1.0, 1.0]
+    
+    glLightfv(GL_LIGHT0, GL_POSITION, light_pos)
+    glLightfv(GL_LIGHT0, GL_AMBIENT, light_ambient)
+    glLightfv(GL_LIGHT0, GL_DIFFUSE, light_diffuse)
+    glLightfv(GL_LIGHT0, GL_SPECULAR, light_specular)
+    
+    # Set material properties
+    glEnable(GL_COLOR_MATERIAL)
+    glColorMaterial(GL_FRONT_AND_BACK, GL_AMBIENT_AND_DIFFUSE)
+
+def reshape(w, h):
+    """Handle window resize events."""
+    global WIN_WIDTH, WIN_HEIGHT
+    WIN_WIDTH, WIN_HEIGHT = w, h
+    
+    glViewport(0, 0, w, h)
+    glMatrixMode(GL_PROJECTION)
+    glLoadIdentity()
+    gluPerspective(60.0, w / float(h if h != 0 else 1), 0.1, 500.0)
+    glMatrixMode(GL_MODELVIEW)
+
+def draw_environment():
+    """Draw the environment (skybox, ground, etc.)."""
+    # Draw a simple ground plane
+    glPushAttrib(GL_ENABLE_BIT | GL_LIGHTING_BIT)
+    glDisable(GL_LIGHTING)
+    glColor3f(0.2, 0.6, 0.2)  # Green ground
+    
+    glBegin(GL_QUADS)
+    glVertex3f(-100.0, -1.0, -100.0)
+    glVertex3f(100.0, -1.0, -100.0)
+    glVertex3f(100.0, -1.0, 100.0)
+    glVertex3f(-100.0, -1.0, 100.0)
+    glEnd()
+    
+    # Draw some simple skybox elements
+    glColor3f(0.7, 0.9, 1.0)  # Light blue sky
+    
+    # Draw distant mountains/hills
+    glBegin(GL_TRIANGLES)
+    for i in range(0, 360, 30):
+        angle1 = math.radians(i)
+        angle2 = math.radians(i + 30)
+        x1 = 80.0 * math.cos(angle1)
+        z1 = 80.0 * math.sin(angle1)
+        x2 = 80.0 * math.cos(angle2)
+        z2 = 80.0 * math.sin(angle2)
+        
+        glVertex3f(x1, 5.0, z1)
+        glVertex3f(x2, 5.0, z2)
+        glVertex3f(0.0, 15.0, 0.0)
+    glEnd()
+    
+    glPopAttrib()
+
+def draw_track(control_points, samples=200):
+    """Draw the roller coaster track as a line strip."""
+    glPushAttrib(GL_ENABLE_BIT | GL_LIGHTING_BIT)
+    glDisable(GL_LIGHTING)
+    glLineWidth(3.0)
+    
+    glBegin(GL_LINE_STRIP)
+    glColor3f(0.0, 0.0, 0.0)  # Black track
+    
+    for i in range(samples + 1):
+        s = i / float(samples)
+        p = get_point(control_points, s)
+        glVertex3f(float(p[0]), float(p[1]), float(p[2]))
+    
+    glEnd()
+    
+    # Draw track supports
+    glColor3f(0.4, 0.4, 0.4)  # Gray supports
+    for i in range(0, samples + 1, 10):
+        s = i / float(samples)
+        p = get_point(control_points, s)
+        
+        glBegin(GL_LINES)
+        glVertex3f(float(p[0]), float(p[1]), float(p[2]))
+        glVertex3f(float(p[0]), -1.0, float(p[2]))
+        glEnd()
+    
+    glPopAttrib()
+
+def draw_speed_indicator():
+    """Draw a simple speed indicator on screen."""
+    glPushAttrib(GL_ENABLE_BIT | GL_LIGHTING_BIT | GL_DEPTH_BUFFER_BIT)
+    glDisable(GL_LIGHTING)
+    glDisable(GL_DEPTH_TEST)
+    
+    # Switch to 2D projection for HUD
+    glMatrixMode(GL_PROJECTION)
+    glPushMatrix()
+    glLoadIdentity()
+    glOrtho(0, WIN_WIDTH, 0, WIN_HEIGHT, -1, 1)
+    
+    glMatrixMode(GL_MODELVIEW)
+    glPushMatrix()
+    glLoadIdentity()
+    
+    # Draw speed bar background
+    glColor3f(0.2, 0.2, 0.2)
+    glBegin(GL_QUADS)
+    glVertex2f(20, 20)
+    glVertex2f(220, 20)
+    glVertex2f(220, 40)
+    glVertex2f(20, 40)
+    glEnd()
+    
+    # Draw speed bar
+    speed_percent = min(speed / 0.2, 1.0)  # Normalize to max speed of 0.2
+    bar_width = 200 * speed_percent
+    
+    glColor3f(1.0 - speed_percent, speed_percent, 0.0)  # Red to green
+    glBegin(GL_QUADS)
+    glVertex2f(20, 20)
+    glVertex2f(20 + bar_width, 20)
+    glVertex2f(20 + bar_width, 40)
+    glVertex2f(20, 40)
+    glEnd()
+    
+    # Restore matrices
+    glPopMatrix()
+    glMatrixMode(GL_PROJECTION)
+    glPopMatrix()
+    glMatrixMode(GL_MODELVIEW)
+    
+    glPopAttrib()
+
+def display():
+    """Main display function called by GLUT."""
+    global t_param, last_time
+    
+    glClear(GL_COLOR_BUFFER_BIT | GL_DEPTH_BUFFER_BIT)
+    glLoadIdentity()
+    
+    # Compute delta time
+    now = time.time()
+    if last_time is None:
+        dt = 1 / 60.0
+    else:
+        dt = now - last_time
+    last_time = now
+    
+    # Update animation parameter if not paused
+    if not paused:
+        t_param = (t_param + speed * dt) % 1.0
+    
+    # Get current position and orientation
+    pos = np.array(get_point(control_points, t_param), dtype=float)
+    forward = get_tangent(control_points, t_param)
+    up = get_normal(control_points, t_param)
+    
+    # Apply camera transformation
+    apply_camera(camera_mode, pos, forward, up, follow_distance, height_offset, lookahead, driver_height)
+    
+    # Draw environment
+    draw_environment()
+    
+    # Draw track if enabled
+    if show_track:
+        draw_track(control_points)
+    
+    # Draw roller coaster vehicle
+    draw_roller_coaster_vehicle(pos, forward, up, size=0.25)
+    
+    # Draw speed indicator
+    draw_speed_indicator()
+    
+    # pygame.display.flip() is called in the main loop
+
+def print_controls():
+    """Print control instructions."""
+    print("\n" + "="*50)
+    print("ROLLER COASTER SIMULATION - INTERMEDIATE SUBMISSION 2")
+    print("="*50)
+    print("Controls:")
+    print("  W/S     - Increase/Decrease speed")
+    print("  SPACE   - Pause/Resume")
+    print("  C       - Toggle camera (3rd person / 1st person)")
+    print("  T       - Toggle track visibility")
+    print("  UP/DOWN - Adjust follow distance")
+    print("  LEFT/RIGHT - Adjust height offset")
+    print("  ESC     - Quit")
+    print("="*50)
+    print("Runtime Status:")
+    print(f"  PyOpenGL available: True")
+    print(f"  get_point function: Available")
+    print(f"  Control points: {len(control_points)}")
+    print(f"  Initial speed: {speed}")
+    print(f"  Camera mode: {'First-person' if camera_mode else 'Third-person'}")
+    print("="*50)
+
+def handle_keyboard(key):
+    """Handle keyboard input."""
+    global speed, paused, camera_mode, show_track
+    
+    if key == K_w:
+        speed = min(0.2, speed + 0.02)
+        debug_print("Speed increased to:", speed)
+    elif key == K_s:
+        speed = max(0.0, speed - 0.02)
+        debug_print("Speed decreased to:", speed)
+    elif key == K_SPACE:
+        paused = not paused
+        debug_print("Paused:", paused)
+    elif key == K_c:
+        camera_mode = 1 - camera_mode
+        debug_print("Camera mode:", "First-person" if camera_mode else "Third-person")
+    elif key == K_t:
+        show_track = not show_track
+        debug_print("Track visible:", show_track)
+    elif key == K_ESCAPE:
+        return False  # Signal to quit
+    
+    return True  # Continue running
+
+def handle_special_keys(key):
+    """Handle special keys (arrow keys)."""
+    global follow_distance, height_offset
+    
+    if key == K_UP:
+        follow_distance = max(0.5, follow_distance - 0.1)
+        debug_print("Follow distance:", follow_distance)
+    elif key == K_DOWN:
+        follow_distance = min(5.0, follow_distance + 0.1)
+        debug_print("Follow distance:", follow_distance)
+    elif key == K_LEFT:
+        height_offset = max(0.1, height_offset - 0.1)
+        debug_print("Height offset:", height_offset)
+    elif key == K_RIGHT:
+        height_offset = min(3.0, height_offset + 0.1)
+        debug_print("Height offset:", height_offset)
+
+def run():
+    """Main function to start the application."""
+    # Initialize pygame
+    pygame.init()
+    
+    # Set up OpenGL context
+    pygame.display.set_mode((WIN_WIDTH, WIN_HEIGHT), DOUBLEBUF | OPENGL)
+    pygame.display.set_caption("Roller Coaster - Intermediate Submission 2")
+    
+    # Initialize OpenGL
+    init_gl()
+    reshape(WIN_WIDTH, WIN_HEIGHT)
+    
+    # Print startup information
+    print_controls()
+    
+    # Main game loop
+    clock = pygame.time.Clock()
+    running = True
+    
+    while running:
+        # Handle events
+        for event in pygame.event.get():
+            if event.type == QUIT:
+                running = False
+            elif event.type == KEYDOWN:
+                if event.key == K_ESCAPE:
+                    running = False
+                elif event.key in [K_w, K_s, K_SPACE, K_c, K_t]:
+                    if not handle_keyboard(event.key):
+                        running = False
+                elif event.key in [K_UP, K_DOWN, K_LEFT, K_RIGHT]:
+                    handle_special_keys(event.key)
+        
+        # Render frame
+        display()
+        pygame.display.flip()
+        
+        # Control frame rate
+        clock.tick(60)
+    
+    pygame.quit()
+
+if __name__ == "__main__":
+    run()
