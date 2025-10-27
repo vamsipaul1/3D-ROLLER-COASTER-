@@ -340,25 +340,33 @@ def reshape(w, h):
     glMatrixMode(GL_MODELVIEW)
 
 def draw_tree(pos, height=8.0, trunk_width=0.5):
-    """Draw a realistic upright tree - PROPERLY ALIGNED."""
+    """Draw a realistic upright tree - PROPERLY ALIGNED TO WORLD AXIS."""
     glPushMatrix()
+    
+    # CRITICAL: Reset any inherited rotation to ensure upright trees
+    glLoadIdentity()
+    
+    # Translate to tree position
     glTranslatef(pos[0], pos[1], pos[2])
+    
+    # Ensure no rotation - trees are always upright
+    glRotatef(0, 0, 0, 1)  # Reset rotation
     
     # Enable lighting for realistic appearance
     glEnable(GL_LIGHTING)
     glEnable(GL_LIGHT0)
     
-    # Draw trunk - UPRIGHT and proportional
+    # Draw trunk - UPRIGHT and proportional (always aligned to world Y-axis)
     glColor3f(0.4, 0.25, 0.1)  # Realistic brown trunk
     glPushMatrix()
-    glScalef(trunk_width, height * 0.6, trunk_width)  # Proper scaling for upright tree
+    glScalef(trunk_width, height * 0.6, trunk_width)  # Scale only, no rotation
     draw_cube(1.0)
     glPopMatrix()
     
     # Draw foliage - REALISTIC GREEN with proper proportions
     glColor3f(0.0, 0.7, 0.0)  # Realistic green foliage
     
-    # Main foliage - properly proportioned
+    # Main foliage - properly proportioned and upright
     glPushMatrix()
     glTranslatef(0, height * 0.4, 0)
     draw_sphere(height * 0.35, 20, 20)  # High detail for realism
@@ -636,12 +644,12 @@ def display():
         dt = min(dt, 1 / 30.0)  # Cap dt to avoid large teleport jumps
     last_time = now
 
-    # ULTRA-SMOOTH ANIMATION SYSTEM - Cinematic roller coaster experience
+    # ULTRA-SMOOTH ANIMATION SYSTEM - Professional roller coaster experience
     if not paused:
         # INSTANT speed response for maximum control
         speed_diff = target_speed - current_speed
-        current_speed += speed_diff * 12.0 * dt  # Ultra-fast acceleration
-        current_speed = max(0.0, min(current_speed, 0.30))  # Higher max speed for excitement
+        current_speed += speed_diff * 15.0 * dt  # Ultra-fast acceleration
+        current_speed = max(0.0, min(current_speed, 0.35))  # Higher max speed for excitement
         
         # Advance parameter continuously (frame-rate independent)
         t_param = (t_param + current_speed * dt) % 1.0
@@ -651,19 +659,19 @@ def display():
     desired_forward = get_tangent(control_points, t_param)
     desired_up = get_normal(control_points, t_param)
 
-    # CINEMATIC SMOOTH TRACK FOLLOWING SYSTEM
-    # Provides perfect fluidity at all speeds - especially for cinematic view
+    # PROFESSIONAL SMOOTH TRACK FOLLOWING SYSTEM
+    # Provides perfect fluidity at all speeds with cinematic quality
     
-    # Base smoothing speed (optimized for cinematic smoothness)
-    base_smoothing_speed = 2.5  # Lower for ultra-smooth cinematic movement
+    # Base smoothing speed (optimized for professional smoothness)
+    base_smoothing_speed = 2.0  # Lower for ultra-smooth professional movement
     
     # Adaptive smoothing based on speed - ensure perfect smoothness
     if current_speed < 0.01:  # Very slow speeds
-        smoothing_speed = 1.2  # Maximum smoothing for perfect elegance
+        smoothing_speed = 1.0  # Maximum smoothing for perfect elegance
     elif current_speed < 0.05:  # Slow speeds
-        smoothing_speed = 1.8  # High smoothing for smoothness
+        smoothing_speed = 1.5  # High smoothing for smoothness
     else:  # Normal to fast speeds
-        smoothing_speed = base_smoothing_speed + (current_speed * 0.2)  # Gradual increase
+        smoothing_speed = base_smoothing_speed + (current_speed * 0.15)  # Gradual increase
     
     # Calculate smoothing factor with ultra-smooth interpolation
     alpha = 1.0 - math.exp(-smoothing_speed * dt)
@@ -723,12 +731,13 @@ def print_controls():
     print("ROLLER COASTER SIMULATION - INTERMEDIATE SUBMISSION 2")
     print("="*50)
     print("Controls:")
-    print("  W/S     - Increase/Decrease speed")
+    print("  W/S     - Increase/Decrease speed (ULTRA-FAST)")
     print("  SPACE   - Pause/Resume")
     print("  C       - Toggle camera (3rd person / 1st person)")
     print("  T       - Toggle track visibility")
     print("  UP/DOWN - Adjust follow distance")
     print("  LEFT/RIGHT - Adjust height offset")
+    print("  [/]     - Adjust smoothing speed")
     print("  ESC     - Quit")
     print("="*50)
     print("Runtime Status:")
@@ -745,10 +754,10 @@ def handle_keyboard(key):
     global smoothing_speed
     
     if key == K_w:
-        target_speed = min(0.30, target_speed + 0.025)  # Ultra-fast speed increase
+        target_speed = min(0.35, target_speed + 0.03)  # ULTRA-FAST speed increase
         debug_print("Target speed increased to:", target_speed)
     elif key == K_s:
-        target_speed = max(0.0, target_speed - 0.025)  # Ultra-fast speed decrease
+        target_speed = max(0.0, target_speed - 0.03)  # ULTRA-FAST speed decrease
         debug_print("Target speed decreased to:", target_speed)
     elif key == K_SPACE:
         paused = not paused
@@ -759,13 +768,33 @@ def handle_keyboard(key):
     elif key == K_t:
         show_track = not show_track
         debug_print("Track visible:", show_track)
+    elif key == K_UP:
+        # Increase follow distance for cinematic view
+        global follow_distance
+        follow_distance = min(10.0, follow_distance + 0.5)
+        debug_print("Follow distance:", follow_distance)
+    elif key == K_DOWN:
+        # Decrease follow distance for closer view
+        global follow_distance
+        follow_distance = max(2.0, follow_distance - 0.5)
+        debug_print("Follow distance:", follow_distance)
+    elif key == K_LEFT:
+        # Decrease height offset
+        global height_offset
+        height_offset = max(1.0, height_offset - 0.3)
+        debug_print("Height offset:", height_offset)
+    elif key == K_RIGHT:
+        # Increase height offset
+        global height_offset
+        height_offset = min(8.0, height_offset + 0.3)
+        debug_print("Height offset:", height_offset)
     elif key == K_LEFTBRACKET:
         # Decrease smoothing (more lag / smoother)
-        smoothing_speed = max(1.0, smoothing_speed - 1.0)
+        smoothing_speed = max(0.5, smoothing_speed - 0.5)
         debug_print("Smoothing speed:", smoothing_speed)
     elif key == K_RIGHTBRACKET:
         # Increase smoothing (snappier)
-        smoothing_speed = min(50.0, smoothing_speed + 1.0)
+        smoothing_speed = min(10.0, smoothing_speed + 0.5)
         debug_print("Smoothing speed:", smoothing_speed)
     elif key == K_ESCAPE:
         return False  # Signal to quit
