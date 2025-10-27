@@ -20,7 +20,7 @@ from OpenGL.GL import *
 from OpenGL.GLU import *
 
 # Configuration
-DEBUG = False
+DEBUG = True  # Enable debug for troubleshooting
 WIN_WIDTH = 1024
 WIN_HEIGHT = 768
 
@@ -227,9 +227,9 @@ def draw_roller_coaster_vehicle(pos, forward, up=None, size=0.2):
 
 # Animation and control globals
 t_param = 0.0
-base_speed = 0.02  # Base speed for elegant movement
-current_speed = 0.02  # Current actual speed
-target_speed = 0.02  # Target speed for smooth acceleration
+base_speed = 0.05  # Increased base speed for visible movement
+current_speed = 0.05  # Increased current speed for visible movement
+target_speed = 0.05  # Increased target speed for visible movement
 paused = False
 last_time = None
 camera_mode = 0  # 0 = third-person, 1 = first-person
@@ -644,14 +644,14 @@ def display():
         dt = min(dt, 1 / 30.0)  # Cap dt to avoid large teleport jumps
     last_time = now
 
-    # ULTRA-SMOOTH ANIMATION SYSTEM - Professional roller coaster experience
+    # ULTRA-SILKY ANIMATION SYSTEM - Professional roller coaster experience
     if not paused:
         # INSTANT speed response for maximum control
         speed_diff = target_speed - current_speed
-        current_speed += speed_diff * 15.0 * dt  # Ultra-fast acceleration
-        current_speed = max(0.0, min(current_speed, 0.35))  # Higher max speed for excitement
+        current_speed += speed_diff * 20.0 * dt  # Ultra-fast acceleration
+        current_speed = max(0.0, min(current_speed, 0.40))  # Higher max speed for excitement
         
-        # Advance parameter continuously (frame-rate independent)
+        # Advance parameter continuously (frame-rate independent) - ULTRA-SILKY
         t_param = (t_param + current_speed * dt) % 1.0
 
     # Desired (target) pose at continuous t_param
@@ -659,25 +659,29 @@ def display():
     desired_forward = get_tangent(control_points, t_param)
     desired_up = get_normal(control_points, t_param)
 
-    # PROFESSIONAL SMOOTH TRACK FOLLOWING SYSTEM
-    # Provides perfect fluidity at all speeds with cinematic quality
+    # ULTRA-SILKY TRACK FOLLOWING SYSTEM
+    # Provides perfect fluidity at all speeds with silky smoothness
     
-    # Base smoothing speed (optimized for professional smoothness)
-    base_smoothing_speed = 2.0  # Lower for ultra-smooth professional movement
+    # Base smoothing speed (optimized for ultra-silky movement)
+    base_smoothing_speed = 1.5  # Lower for ultra-silky movement
     
     # Adaptive smoothing based on speed - ensure perfect smoothness
     if current_speed < 0.01:  # Very slow speeds
-        smoothing_speed = 1.0  # Maximum smoothing for perfect elegance
+        smoothing_speed = 0.8  # Maximum smoothing for perfect elegance
     elif current_speed < 0.05:  # Slow speeds
-        smoothing_speed = 1.5  # High smoothing for smoothness
+        smoothing_speed = 1.2  # High smoothing for smoothness
     else:  # Normal to fast speeds
-        smoothing_speed = base_smoothing_speed + (current_speed * 0.15)  # Gradual increase
+        smoothing_speed = base_smoothing_speed + (current_speed * 0.1)  # Gradual increase
     
-    # Calculate smoothing factor with ultra-smooth interpolation
+    # Calculate smoothing factor with ultra-silky interpolation
     alpha = 1.0 - math.exp(-smoothing_speed * dt)
     
-    # Apply ultra-smooth position interpolation - PERFECT TRACK FOLLOWING
+    # Apply ultra-silky position interpolation - PERFECT TRACK FOLLOWING
     smooth_pos = smooth_pos + (desired_pos - smooth_pos) * alpha
+    
+    # Debug: Print animation status for troubleshooting
+    if int(time.time()) % 2 == 0:  # Print every 2 seconds
+        debug_print(f"Animation: t_param={t_param:.3f}, current_speed={current_speed:.3f}, target_speed={target_speed:.3f}")
 
     # ULTRA-ELEGANT orientation smoothing with advanced interpolation
     def elegant_smooth_dir(a, b, a_factor):
@@ -754,10 +758,10 @@ def handle_keyboard(key):
     global smoothing_speed, follow_distance, height_offset
     
     if key == K_w:
-        target_speed = min(0.35, target_speed + 0.03)  # ULTRA-FAST speed increase
+        target_speed = min(0.40, target_speed + 0.04)  # ULTRA-FAST speed increase
         debug_print("Target speed increased to:", target_speed)
     elif key == K_s:
-        target_speed = max(0.0, target_speed - 0.03)  # ULTRA-FAST speed decrease
+        target_speed = max(0.0, target_speed - 0.04)  # ULTRA-FAST speed decrease
         debug_print("Target speed decreased to:", target_speed)
     elif key == K_SPACE:
         paused = not paused
