@@ -407,41 +407,53 @@ def draw_environment():
     
     glPopAttrib()
     
-    # Draw trees around the track
+    # ELEGANT TREE SYSTEM - Strategic placement around track
     glEnable(GL_LIGHTING)
     
-    # Tree positions around the track (avoiding the track itself)
-    tree_positions = [
-        # Near starting area
-        (10.0, -1.0, 15.0), (25.0, -1.0, 20.0), (5.0, -1.0, -15.0), (30.0, -1.0, -20.0),
+    # Create elegant tree forest around the track
+    tree_positions = []
+    
+    # Generate trees in organized patterns around the track
+    import random
+    random.seed(42)  # Consistent tree placement
+    
+    # Trees along the track path (strategic placement)
+    track_x_positions = [0, 20, 40, 60, 80, 100, 120, 140, 160, 180, 200, 220, 240]
+    
+    for x in track_x_positions:
+        # Left side trees
+        for z_offset in [15, 25, 35, 45]:
+            tree_positions.append((x + random.uniform(-5, 5), -1.0, z_offset + random.uniform(-3, 3)))
         
-        # First section
-        (15.0, -1.0, 25.0), (35.0, -1.0, 30.0), (20.0, -1.0, -25.0), (40.0, -1.0, -30.0),
-        
-        # Second section
-        (45.0, -1.0, 20.0), (60.0, -1.0, 25.0), (50.0, -1.0, -20.0), (65.0, -1.0, -25.0),
-        
-        # Third section
-        (70.0, -1.0, 30.0), (85.0, -1.0, 35.0), (75.0, -1.0, -30.0), (90.0, -1.0, -35.0),
-        
-        # Fourth section
-        (95.0, -1.0, 25.0), (110.0, -1.0, 30.0), (100.0, -1.0, -25.0), (115.0, -1.0, -30.0),
-        
-        # Fifth section
-        (120.0, -1.0, 20.0), (135.0, -1.0, 25.0), (125.0, -1.0, -20.0), (140.0, -1.0, -25.0),
-        
-        # Sixth section
-        (145.0, -1.0, 15.0), (160.0, -1.0, 20.0), (150.0, -1.0, -15.0), (165.0, -1.0, -20.0),
-        
-        # Scattered trees in open areas
-        (-20.0, -1.0, 10.0), (-30.0, -1.0, -10.0), (180.0, -1.0, 10.0), (190.0, -1.0, -10.0),
-        (50.0, -1.0, 50.0), (100.0, -1.0, 50.0), (50.0, -1.0, -50.0), (100.0, -1.0, -50.0),
-        (-10.0, -1.0, 50.0), (-10.0, -1.0, -50.0), (200.0, -1.0, 50.0), (200.0, -1.0, -50.0),
+        # Right side trees  
+        for z_offset in [-15, -25, -35, -45]:
+            tree_positions.append((x + random.uniform(-5, 5), -1.0, z_offset + random.uniform(-3, 3)))
+    
+    # Additional forest areas
+    forest_areas = [
+        # Left forest
+        (-30, -50, 30, 50),
+        (-20, -40, 50, 70),
+        # Right forest  
+        (-30, -50, -30, -50),
+        (-20, -40, -70, -50),
+        # Back forest
+        (250, 280, -30, 30),
+        (260, 290, -50, 50),
     ]
     
-    # Draw all trees
+    for x_min, x_max, z_min, z_max in forest_areas:
+        for _ in range(8):  # 8 trees per forest area
+            x = random.uniform(x_min, x_max)
+            z = random.uniform(z_min, z_max)
+            tree_positions.append((x, -1.0, z))
+    
+    # Draw all trees with elegant variety
     for tree_pos in tree_positions:
-        draw_tree(tree_pos, height=np.random.uniform(6.0, 12.0), trunk_width=np.random.uniform(0.3, 0.7))
+        # Create variety in tree appearance
+        height = random.uniform(8.0, 15.0)
+        trunk_width = random.uniform(0.4, 0.8)
+        draw_tree(tree_pos, height=height, trunk_width=trunk_width)
 
 def draw_track(control_points, samples=400):
     """Draw the roller coaster track as double lines with supports."""
@@ -593,12 +605,12 @@ def display():
         dt = min(dt, 1 / 30.0)  # Cap dt to avoid large teleport jumps
     last_time = now
 
-    # Continuous time-based parameter update with FAST RESPONSIVE speed
+    # ULTRA-FAST ELEGANT CONTROL SYSTEM
     if not paused:
-        # FAST speed acceleration/deceleration for responsive controls
+        # INSTANT speed response for maximum control
         speed_diff = target_speed - current_speed
-        current_speed += speed_diff * 4.0 * dt  # Much faster acceleration factor
-        current_speed = max(0.0, min(current_speed, 0.15))  # Higher max speed
+        current_speed += speed_diff * 8.0 * dt  # Ultra-fast acceleration
+        current_speed = max(0.0, min(current_speed, 0.20))  # Higher max speed for excitement
         
         # Advance parameter continuously (frame-rate independent)
         t_param = (t_param + current_speed * dt) % 1.0
@@ -702,10 +714,10 @@ def handle_keyboard(key):
     global smoothing_speed
     
     if key == K_w:
-        target_speed = min(0.15, target_speed + 0.01)  # Much faster speed increase
+        target_speed = min(0.20, target_speed + 0.015)  # Ultra-fast speed increase
         debug_print("Target speed increased to:", target_speed)
     elif key == K_s:
-        target_speed = max(0.0, target_speed - 0.01)  # Much faster speed decrease
+        target_speed = max(0.0, target_speed - 0.015)  # Ultra-fast speed decrease
         debug_print("Target speed decreased to:", target_speed)
     elif key == K_SPACE:
         paused = not paused

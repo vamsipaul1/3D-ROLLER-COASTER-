@@ -7,8 +7,8 @@ Purpose: Catmull-Rom spline implementation for roller coaster track generation
 import numpy as np
 import math
 
-# PERFECT ROLLER COASTER TRACK DESIGN
-# Features: Straight start -> Climb -> Drop -> Curves -> Hills -> Straight end
+# COMPLETE ROLLER COASTER TRACK DESIGN - CLOSED LOOP
+# Features: Straight start -> Climb -> Drop -> Curves -> Hills -> Return to start
 DEFAULT_CONTROL_POINTS = [
     # SECTION 1: STRAIGHT START (0-20m) - Gentle acceleration
     (0.0, 0.0, 0.0),      # Start line
@@ -71,13 +71,19 @@ DEFAULT_CONTROL_POINTS = [
     (195.0, 2.0, 0.0),    # Bottom of final drop
     (200.0, 5.0, 0.0),    # Recovery
     
-    # SECTION 11: STRAIGHT END (200-220m) - Smooth finish
-    (205.0, 3.0, 0.0),    # Start straightening
-    (210.0, 1.0, 0.0),    # Almost flat
-    (215.0, 0.0, 0.0),    # Flat finish
-    (220.0, 0.0, 0.0),    # End line
-    (225.0, 0.0, 0.0),    # Final point
-    (230.0, 0.0, 0.0)     # End
+    # SECTION 11: RETURN CURVE (200-220m) - Curve back to start
+    (205.0, 8.0, -5.0),   # Start return curve
+    (210.0, 12.0, -8.0),  # Continue return curve
+    (215.0, 8.0, -5.0),   # End return curve
+    (220.0, 5.0, 0.0),    # Almost back
+    
+    # SECTION 12: FINAL STRAIGHT (220-240m) - Return to start
+    (225.0, 3.0, 0.0),    # Start final straight
+    (230.0, 1.0, 0.0),    # Almost flat
+    (235.0, 0.0, 0.0),    # Flat finish
+    (240.0, 0.0, 0.0),    # Back to start
+    (245.0, 0.0, 0.0),    # Complete loop
+    (250.0, 0.0, 0.0)     # End point
 ]
 
 def catmull_rom(p0, p1, p2, p3, t):
