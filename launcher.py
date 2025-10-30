@@ -1,56 +1,39 @@
+#!/usr/bin/env python3
 """
-launcher.py
-Author: AI assistant
-Purpose: Simple launcher script for the roller coaster simulation
+3D Roller Coaster Launcher
+Launches the best ultimate version
 """
 
 import sys
 import subprocess
 
-def check_dependencies():
-    """Check if required dependencies are installed."""
-    try:
-        import numpy
-        import OpenGL
-        from OpenGL.GL import *
-        from OpenGL.GLU import *
-        from OpenGL.GLUT import *
-        print("✓ All dependencies are installed")
-        return True
-    except ImportError as e:
-        print(f"✗ Missing dependency: {e}")
-        print("Please install required packages:")
-        print("  pip install numpy PyOpenGL PyOpenGL_accelerate Pillow")
-        return False
+# Fix Windows console encoding
+if sys.platform == 'win32':
+    import codecs
+    sys.stdout = codecs.getwriter('utf-8')(sys.stdout.buffer, 'ignore')
+    sys.stderr = codecs.getwriter('utf-8')(sys.stderr.buffer, 'ignore')
 
 def main():
-    """Launch the roller coaster simulation."""
-    print("="*50)
-    print("ROLLER COASTER SIMULATION LAUNCHER")
-    print("="*50)
-    
-    if not check_dependencies():
-        return 1
-    
-    print("Starting roller coaster simulation...")
-    print("Press ESC to quit, C to toggle camera, W/S for speed")
-    print("="*50)
+    print("\n" + "="*70)
+    print("           3D ROLLER COASTER - LAUNCHER")
+    print("="*70)
+    print("\nStarting the BEST 3D Roller Coaster experience...")
+    print("\nCONTROLS:")
+    print("  W or UP      - ACCELERATE")
+    print("  S or DOWN    - BRAKE")
+    print("  SHIFT        - BOOST")
+    print("  C            - Change Camera")
+    print("  SPACE        - Pause")
+    print("  R            - Reset")
+    print("  ESC          - Exit")
+    print("\n" + "="*70 + "\n")
     
     try:
-        # Import and run the main application
-        from main import run
-        run()
+        subprocess.run([sys.executable, "final_perfect_coaster.py"], check=False)
     except KeyboardInterrupt:
-        print("\nSimulation stopped by user")
+        print("\nExiting...")
     except Exception as e:
-        print(f"\nError running simulation: {e}")
-        return 1
-    
-    return 0
+        print(f"\nError: {e}")
 
 if __name__ == "__main__":
-    sys.exit(main())
-
-
-
-
+    main()

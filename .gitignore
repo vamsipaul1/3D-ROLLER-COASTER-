@@ -1,4 +1,9 @@
-# Python cache files (should not upload)
+pygame 2.6.1 (SDL 2.28.4, Python 3.11.4)
+Hello from the pygame community. https://www.pygame.org/contribute.html
+Traceback (most recent call last):
+  File "C:\Users\rangu\Downloads\P1_Python\Project-Assignment-2\insane_roller_coaster.py", line 8, in <module>
+    from pywavefront import Wavefront
+ModuleNotFoundError: No module named 'pywavefront'# Python cache files (should not upload)
 __pycache__/
 *.py[cod]
 *$py.class
